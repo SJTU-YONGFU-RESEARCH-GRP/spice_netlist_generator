@@ -3,24 +3,20 @@
 import logging
 import subprocess
 from pathlib import Path
-from unittest.mock import MagicMock, mock_open, patch
+from unittest.mock import MagicMock, patch
 
 import pytest
-from _pytest.capture import CaptureFixture
-from _pytest.fixtures import FixtureRequest
 from _pytest.logging import LogCaptureFixture
-from _pytest.monkeypatch import MonkeyPatch
-from pytest_mock.plugin import MockerFixture
 
 from main import (
     check_ngspice_available,
+    create_parser,
     ensure_sources_for_ngspice,
+    main,
     parse_device_types,
     run_ngspice_simulation,
     select_random_device_types,
     setup_logging,
-    create_parser,
-    main,
 )
 from netlist_generator.generator import DeviceType
 
@@ -274,7 +270,9 @@ class TestNgspiceSimulation:
         assert result is False
 
     @patch("subprocess.Popen")
-    def test_run_ngspice_simulation_subprocess_error(self, mock_popen: MagicMock) -> None:
+    def test_run_ngspice_simulation_subprocess_error(
+        self, mock_popen: MagicMock
+    ) -> None:
         """Test ngspice simulation subprocess error handling."""
         mock_popen.side_effect = OSError("Command not found")
 
@@ -283,11 +281,16 @@ class TestNgspiceSimulation:
 
     @patch("subprocess.Popen")
     @patch("builtins.print")
-    def test_run_ngspice_simulation_with_output(self, mock_print: MagicMock, mock_popen: MagicMock) -> None:
+    def test_run_ngspice_simulation_with_output(
+        self, mock_print: MagicMock, mock_popen: MagicMock
+    ) -> None:
         """Test ngspice simulation with output parsing."""
         # Mock successful simulation with output that triggers formatting
         mock_process = MagicMock()
-        mock_process.communicate.return_value = ("ngspice 1 -> op\nnode1 = 5.0\nnode2 = 0.0\nngspice 2 -> ", "")
+        mock_process.communicate.return_value = (
+            "ngspice 1 -> op\nnode1 = 5.0\nnode2 = 0.0\nngspice 2 -> ",
+            "",
+        )
         mock_process.returncode = 0
         mock_popen.return_value = mock_process
 
@@ -305,7 +308,9 @@ class TestCreateParser:
         """Test basic parser creation."""
         parser = create_parser()
         assert parser is not None
-        assert parser.description == "Random SPICE Netlist Generator (ngspice compatible)"
+        assert (
+            parser.description == "Random SPICE Netlist Generator (ngspice compatible)"
+        )
 
     def test_create_parser_help_text(self) -> None:
         """Test parser has expected help text."""
@@ -320,10 +325,19 @@ class TestCreateParser:
         mock_parser = MagicMock()
         mock_create_parser.return_value = mock_parser
         mock_parser.parse_args.return_value = MagicMock(
-            num_types=3, num_devices=5, seed=42, verbose=False,
-            output="test.cir", naming="numeric", format="single",
-            style="standard", no_comments=False, random_comments=False,
-            no_analysis=False, analysis_type="dc_tran", run_ngspice=False
+            num_types=3,
+            num_devices=5,
+            seed=42,
+            verbose=False,
+            output="test.cir",
+            naming="numeric",
+            format="single",
+            style="standard",
+            no_comments=False,
+            random_comments=False,
+            no_analysis=False,
+            analysis_type="dc_tran",
+            run_ngspice=False,
         )
 
         # This should not raise an exception
@@ -347,7 +361,9 @@ class TestNgspiceAvailability:
 
         result = check_ngspice_available()
         assert result is True
-        mock_run.assert_called_with(["ngspice", "--version"], capture_output=True, text=True, timeout=5)
+        mock_run.assert_called_with(
+            ["ngspice", "--version"], capture_output=True, text=True, timeout=5
+        )
 
     @patch("subprocess.run")
     def test_check_ngspice_available_failure(self, mock_run: MagicMock) -> None:
@@ -365,8 +381,6 @@ class TestNgspiceAvailability:
         result = check_ngspice_available()
         assert result is False
 
-
-
     @patch("main.create_parser")
     @patch("main.setup_logging")
     @patch("main.NetlistConfig")
@@ -374,8 +388,13 @@ class TestNgspiceAvailability:
     @patch("main.Path")
     @patch("builtins.open")
     def test_main_with_ac_analysis(
-        self, mock_file, mock_path, mock_generator_class, mock_config_class,
-        mock_setup_logging, mock_create_parser
+        self,
+        mock_file,
+        mock_path,
+        mock_generator_class,
+        mock_config_class,
+        mock_setup_logging,
+        mock_create_parser,
     ) -> None:
         """Test main function with AC analysis type."""
         mock_parser = MagicMock()
@@ -421,8 +440,15 @@ class TestNgspiceAvailability:
     @patch("main.Path")
     @patch("builtins.open")
     def test_main_with_ngspice_simulation_enabled(
-        self, mock_file, mock_path, mock_generator_class, mock_config_class,
-        mock_setup_logging, mock_create_parser, mock_run_simulation, mock_check_ngspice
+        self,
+        mock_file,
+        mock_path,
+        mock_generator_class,
+        mock_config_class,
+        mock_setup_logging,
+        mock_create_parser,
+        mock_run_simulation,
+        mock_check_ngspice,
     ) -> None:
         """Test main function with ngspice simulation enabled."""
         mock_parser = MagicMock()
@@ -470,8 +496,14 @@ class TestNgspiceAvailability:
     @patch("main.Path")
     @patch("builtins.open")
     def test_main_with_ngspice_not_available(
-        self, mock_file, mock_path, mock_generator_class, mock_config_class,
-        mock_setup_logging, mock_create_parser, mock_check_ngspice
+        self,
+        mock_file,
+        mock_path,
+        mock_generator_class,
+        mock_config_class,
+        mock_setup_logging,
+        mock_create_parser,
+        mock_check_ngspice,
     ) -> None:
         """Test main function when ngspice is not available."""
         mock_parser = MagicMock()
@@ -518,8 +550,15 @@ class TestNgspiceAvailability:
     @patch("main.Path")
     @patch("builtins.open")
     def test_main_ngspice_simulation_failure(
-        self, mock_file, mock_path, mock_generator_class, mock_config_class,
-        mock_setup_logging, mock_create_parser, mock_run_simulation, mock_check_ngspice
+        self,
+        mock_file,
+        mock_path,
+        mock_generator_class,
+        mock_config_class,
+        mock_setup_logging,
+        mock_create_parser,
+        mock_run_simulation,
+        mock_check_ngspice,
     ) -> None:
         """Test main function when ngspice simulation fails."""
         mock_parser = MagicMock()
@@ -566,8 +605,13 @@ class TestNgspiceAvailability:
     @patch("main.create_parser")
     @patch("main.setup_logging")
     def test_main_unexpected_exception_handling(
-        self, mock_setup_logging, mock_create_parser, mock_file, mock_path,
-        mock_generator_class, mock_config_class
+        self,
+        mock_setup_logging,
+        mock_create_parser,
+        mock_file,
+        mock_path,
+        mock_generator_class,
+        mock_config_class,
     ) -> None:
         """Test main function unexpected exception handling."""
         mock_parser = MagicMock()
@@ -610,8 +654,13 @@ class TestNgspiceAvailability:
     @patch("main.Path")
     @patch("builtins.open")
     def test_main_device_type_parsing_execution(
-        self, mock_file, mock_path, mock_generator_class, mock_config_class,
-        mock_setup_logging, mock_create_parser
+        self,
+        mock_file,
+        mock_path,
+        mock_generator_class,
+        mock_config_class,
+        mock_setup_logging,
+        mock_create_parser,
     ) -> None:
         """Test main function execution with device type parsing."""
         mock_parser = MagicMock()
@@ -647,7 +696,6 @@ class TestNgspiceAvailability:
         # Verify parse_device_types was called (via config creation)
         mock_config_class.assert_called_once()
 
-
     @patch("main.create_parser")
     @patch("main.setup_logging")
     @patch("main.NetlistConfig")
@@ -655,8 +703,13 @@ class TestNgspiceAvailability:
     @patch("main.Path")
     @patch("builtins.open")
     def test_main_with_random_comments(
-        self, mock_file, mock_path, mock_generator_class, mock_config_class,
-        mock_setup_logging, mock_create_parser
+        self,
+        mock_file,
+        mock_path,
+        mock_generator_class,
+        mock_config_class,
+        mock_setup_logging,
+        mock_create_parser,
     ) -> None:
         """Test main function with random comments enabled."""
         mock_parser = MagicMock()
@@ -690,4 +743,3 @@ class TestNgspiceAvailability:
 
         # Verify config was created
         mock_config_class.assert_called_once()
-

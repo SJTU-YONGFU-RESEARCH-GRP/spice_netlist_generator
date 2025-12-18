@@ -252,7 +252,9 @@ class TestDeviceClasses:
             (LineFormat.TRADITIONAL, "M1 1 2 3 4 NMOS"),
         ],
     )
-    def test_mosfet_multi_line_formats(self, format_type: LineFormat, expected_in_line: str) -> None:
+    def test_mosfet_multi_line_formats(
+        self, format_type: LineFormat, expected_in_line: str
+    ) -> None:
         """Test MOSFET multi-line formatting with many parameters."""
         mosfet = MOSFET("M1", "NMOS")
         mosfet.assign_nodes(["1", "2", "3", "4"])
@@ -378,9 +380,10 @@ class TestDeviceClasses:
         resistor = Resistor("R1")
         resistor.assign_nodes(["0", "1"])
         resistor.value = "1k TC=0.001,0.002"  # Add extra parameters
-        line = resistor.get_spice_line(WritingStyle.STANDARD, LineFormat.MULTI_LINE_BACKSLASH)
+        line = resistor.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.MULTI_LINE_BACKSLASH
+        )
         # Should split if more than 4 parts
-        parts = resistor.value.split()
         if len(f"RR1 0 1 {resistor.value}".split()) > 4:
             assert " \\\n " in line
         else:
@@ -514,7 +517,11 @@ class TestRandomNetlistGenerator:
     def test_random_netlist_generator_models_with_devices(self) -> None:
         """Test model generation with devices that need models."""
         config = NetlistConfig(
-            device_types=[DeviceType.DIODE, DeviceType.BJT_TRANSISTOR, DeviceType.MOSFET],
+            device_types=[
+                DeviceType.DIODE,
+                DeviceType.BJT_TRANSISTOR,
+                DeviceType.MOSFET,
+            ],
             num_devices=3,
             seed=42,
         )
@@ -526,7 +533,9 @@ class TestRandomNetlistGenerator:
         assert any("1N4148" in model for model in models)
         assert any("2N2222" in model for model in models)
 
-    def test_random_netlist_generator_device_lines(self, generator: RandomNetlistGenerator) -> None:
+    def test_random_netlist_generator_device_lines(
+        self, generator: RandomNetlistGenerator
+    ) -> None:
         """Test device line generation."""
         # Create some test devices
         resistor = Resistor("R1")
@@ -545,15 +554,17 @@ class TestRandomNetlistGenerator:
         assert any("RR1" in line for line in lines)
         assert any("CC1" in line for line in lines)
 
-    def test_random_netlist_generator_generate_netlist_full(self, generator: RandomNetlistGenerator) -> None:
+    def test_random_netlist_generator_generate_netlist_full(
+        self, generator: RandomNetlistGenerator
+    ) -> None:
         """Test full netlist generation."""
         netlist = generator.generate_netlist()
         assert isinstance(netlist, str)
         assert len(netlist) > 0
         # Should contain basic netlist structure
-        lines = netlist.split('\n')
-        assert any('* Random SPICE Netlist' in line for line in lines)
-        assert any('.END' in line for line in lines)
+        lines = netlist.split("\n")
+        assert any("* Random SPICE Netlist" in line for line in lines)
+        assert any(".END" in line for line in lines)
 
     def test_generate_netlist_includes_comments(self) -> None:
         """Test that comments are included when requested."""
@@ -802,12 +813,18 @@ class TestCircuitGraph:
         # Should generate at least one source for ngspice compatibility
         devices = generator._generate_devices()
         assert len(devices) >= 1  # At least one source is added
-        assert all(d.device_type in [DeviceType.VOLTAGE_SOURCE, DeviceType.CURRENT_SOURCE] for d in devices)
+        assert all(
+            d.device_type in [DeviceType.VOLTAGE_SOURCE, DeviceType.CURRENT_SOURCE]
+            for d in devices
+        )
 
     def test_random_netlist_generator_single_device_type(self) -> None:
         """Test generator with only one device type specified."""
         config = NetlistConfig(
-            device_types=[DeviceType.RESISTOR, DeviceType.VOLTAGE_SOURCE],  # Include source to avoid auto-adding
+            device_types=[
+                DeviceType.RESISTOR,
+                DeviceType.VOLTAGE_SOURCE,
+            ],  # Include source to avoid auto-adding
             num_devices=3,
             seed=42,
         )
@@ -831,16 +848,27 @@ class TestCircuitGraph:
 
         # Test that sources are placed correctly (connected to ground)
         devices = generator._generate_devices()
-        source_devices = [d for d in devices if d.device_type in [DeviceType.VOLTAGE_SOURCE, DeviceType.CURRENT_SOURCE]]
+        source_devices = [
+            d
+            for d in devices
+            if d.device_type in [DeviceType.VOLTAGE_SOURCE, DeviceType.CURRENT_SOURCE]
+        ]
 
         # Sources should be connected to ground (node "0")
         for source in source_devices:
-            assert "0" in source.nodes, f"Source {source.name} should be connected to ground"
+            assert "0" in source.nodes, (
+                f"Source {source.name} should be connected to ground"
+            )
 
     def test_random_netlist_generator_device_placement_complex(self) -> None:
         """Test complex device placement with multiple device types."""
         config = NetlistConfig(
-            device_types=[DeviceType.RESISTOR, DeviceType.CAPACITOR, DeviceType.DIODE, DeviceType.VOLTAGE_SOURCE],
+            device_types=[
+                DeviceType.RESISTOR,
+                DeviceType.CAPACITOR,
+                DeviceType.DIODE,
+                DeviceType.VOLTAGE_SOURCE,
+            ],
             num_devices=8,
             seed=42,
         )
@@ -857,14 +885,23 @@ class TestCircuitGraph:
             assert all(isinstance(node, str) for node in device.nodes)
 
         # Should include sources
-        has_sources = any(d.device_type in [DeviceType.VOLTAGE_SOURCE, DeviceType.CURRENT_SOURCE] for d in devices)
+        has_sources = any(
+            d.device_type in [DeviceType.VOLTAGE_SOURCE, DeviceType.CURRENT_SOURCE]
+            for d in devices
+        )
         assert has_sources, "Should include sources for ngspice compatibility"
 
     def test_random_netlist_generator_large_circuit(self) -> None:
         """Test generator with large circuit to exercise more placement logic."""
         config = NetlistConfig(
-            device_types=[DeviceType.RESISTOR, DeviceType.CAPACITOR, DeviceType.INDUCTOR,
-                         DeviceType.DIODE, DeviceType.BJT_TRANSISTOR, DeviceType.VOLTAGE_SOURCE],
+            device_types=[
+                DeviceType.RESISTOR,
+                DeviceType.CAPACITOR,
+                DeviceType.INDUCTOR,
+                DeviceType.DIODE,
+                DeviceType.BJT_TRANSISTOR,
+                DeviceType.VOLTAGE_SOURCE,
+            ],
             num_devices=20,
             seed=42,
         )
@@ -889,7 +926,11 @@ class TestCircuitGraph:
     def test_random_netlist_generator_inductor_placement(self) -> None:
         """Test inductor placement logic specifically."""
         config = NetlistConfig(
-            device_types=[DeviceType.INDUCTOR, DeviceType.RESISTOR, DeviceType.VOLTAGE_SOURCE],
+            device_types=[
+                DeviceType.INDUCTOR,
+                DeviceType.RESISTOR,
+                DeviceType.VOLTAGE_SOURCE,
+            ],
             num_devices=8,
             seed=42,
         )
@@ -909,9 +950,16 @@ class TestCircuitGraph:
     def test_random_netlist_generator_mixed_device_types(self) -> None:
         """Test generator with many different device types to exercise placement logic."""
         config = NetlistConfig(
-            device_types=[DeviceType.RESISTOR, DeviceType.CAPACITOR, DeviceType.INDUCTOR,
-                         DeviceType.DIODE, DeviceType.BJT_TRANSISTOR, DeviceType.MOSFET,
-                         DeviceType.VOLTAGE_SOURCE, DeviceType.CURRENT_SOURCE],
+            device_types=[
+                DeviceType.RESISTOR,
+                DeviceType.CAPACITOR,
+                DeviceType.INDUCTOR,
+                DeviceType.DIODE,
+                DeviceType.BJT_TRANSISTOR,
+                DeviceType.MOSFET,
+                DeviceType.VOLTAGE_SOURCE,
+                DeviceType.CURRENT_SOURCE,
+            ],
             num_devices=15,
             seed=42,
         )
@@ -923,10 +971,17 @@ class TestCircuitGraph:
         assert len(devices) == 15
 
         # Should include all device types
-        device_types_present = set(d.device_type for d in devices)
-        expected_types = {DeviceType.RESISTOR, DeviceType.CAPACITOR, DeviceType.INDUCTOR,
-                         DeviceType.DIODE, DeviceType.BJT_TRANSISTOR, DeviceType.MOSFET,
-                         DeviceType.VOLTAGE_SOURCE, DeviceType.CURRENT_SOURCE}
+        device_types_present = {d.device_type for d in devices}
+        expected_types = {
+            DeviceType.RESISTOR,
+            DeviceType.CAPACITOR,
+            DeviceType.INDUCTOR,
+            DeviceType.DIODE,
+            DeviceType.BJT_TRANSISTOR,
+            DeviceType.MOSFET,
+            DeviceType.VOLTAGE_SOURCE,
+            DeviceType.CURRENT_SOURCE,
+        }
         # Should have at least some of the expected types (due to source prioritization)
         assert len(device_types_present.intersection(expected_types)) > 0
 
@@ -968,7 +1023,7 @@ class TestCircuitGraph:
             Resistor("R1"),  # Component 1: nodes 1-2
             Resistor("R2"),  # Component 1: nodes 2-3
             Resistor("R3"),  # Component 2: nodes 10-11
-            Capacitor("C1"), # Component 2: nodes 11-12
+            Capacitor("C1"),  # Component 2: nodes 11-12
             Inductor("L1"),  # Component 3: nodes 20-21
         ]
 
@@ -1000,7 +1055,9 @@ class TestCircuitGraph:
         inductor = Inductor("L1")
         inductor.assign_nodes(["1", "2"])
         inductor.value = "10u IC=1mA"  # Add IC parameter
-        line = inductor.get_spice_line(WritingStyle.STANDARD, LineFormat.MULTI_LINE_BACKSLASH)
+        line = inductor.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.MULTI_LINE_BACKSLASH
+        )
         # Should contain the parts, may be split
         assert "LL1 1 2" in line
         assert "10u" in line
@@ -1014,21 +1071,29 @@ class TestCircuitGraph:
         resistor = Resistor("R1")
         resistor.assign_nodes(["IN", "OUT"])
         resistor.value = "10k TC1=0.001 TC2=0.0001"  # Complex temperature coefficients
-        line = resistor.get_spice_line(WritingStyle.STANDARD, LineFormat.MULTI_LINE_BACKSLASH)
+        line = resistor.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.MULTI_LINE_BACKSLASH
+        )
         assert "RR1 IN OUT" in line
 
         # Test capacitor with complex parameters
         capacitor = Capacitor("C1")
         capacitor.assign_nodes(["GND", "SIGNAL"])
         capacitor.value = "1n IC=0.5"  # Initial condition
-        line = capacitor.get_spice_line(WritingStyle.STANDARD, LineFormat.MULTI_LINE_PLUS)
+        line = capacitor.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.MULTI_LINE_PLUS
+        )
         assert "CC1 GND SIGNAL" in line
 
         # Test inductor with complex parameters
         inductor = Inductor("L1")
         inductor.assign_nodes(["1", "2"])
-        inductor.value = "10u Rser=0.1 Cpar=1p"  # Series resistance and parallel capacitance
-        line = inductor.get_spice_line(WritingStyle.STANDARD, LineFormat.MULTI_LINE_PLUS)
+        inductor.value = (
+            "10u Rser=0.1 Cpar=1p"  # Series resistance and parallel capacitance
+        )
+        line = inductor.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.MULTI_LINE_PLUS
+        )
         assert "LL1 1 2" in line
 
         # Test diode with model parameters
@@ -1056,9 +1121,13 @@ class TestCircuitGraph:
         voltage_source = VoltageSource("V1")
         voltage_source.assign_nodes(["IN", "GND"])
         voltage_source.value = "SIN(0 1 1k 0 0 0)"  # Sinusoidal source
-        line_single = voltage_source.get_spice_line(WritingStyle.STANDARD, LineFormat.SINGLE_LINE)
+        line_single = voltage_source.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.SINGLE_LINE
+        )
         assert "VV1 IN GND" in line_single
-        line_compact = voltage_source.get_spice_line(WritingStyle.STANDARD, LineFormat.COMPACT)
+        line_compact = voltage_source.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.COMPACT
+        )
         assert "VV1 IN GND" in line_compact
 
     def test_remaining_device_formatting_edge_cases(self) -> None:
@@ -1067,7 +1136,9 @@ class TestCircuitGraph:
         current_source = CurrentSource("I1")
         current_source.assign_nodes(["POS", "NEG"])
         current_source.value = "PULSE(0 1m 0 1n 1n 10u 20u)"  # Complex pulse current
-        line = current_source.get_spice_line(WritingStyle.STANDARD, LineFormat.SINGLE_LINE)
+        line = current_source.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.SINGLE_LINE
+        )
         assert "II1 POS NEG" in line
 
         # Test diode with very long model name (edge case)
@@ -1087,7 +1158,7 @@ class TestCircuitGraph:
         mosfet.assign_nodes(["DRAIN", "GATE", "SOURCE", "BULK"])
         # Force specific width/length values that might trigger different formatting
         mosfet.width = 1000.0  # Very large width
-        mosfet.length = 0.01   # Very small length
+        mosfet.length = 0.01  # Very small length
         line = mosfet.get_spice_line(WritingStyle.STANDARD, LineFormat.SINGLE_LINE)
         assert "MM1 DRAIN GATE SOURCE BULK NMOS" in line
         assert "W=1000.0u" in line
@@ -1099,36 +1170,48 @@ class TestCircuitGraph:
         voltage_source = VoltageSource("V1")
         voltage_source.assign_nodes(["IN", "GND"])
         voltage_source.value = "AC 1V 45"  # AC source with phase
-        line_single = voltage_source.get_spice_line(WritingStyle.STANDARD, LineFormat.SINGLE_LINE)
+        line_single = voltage_source.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.SINGLE_LINE
+        )
         assert "VV1 IN GND AC 1V 45" in line_single
 
-        line_multi = voltage_source.get_spice_line(WritingStyle.STANDARD, LineFormat.MULTI_LINE_PLUS)
+        line_multi = voltage_source.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.MULTI_LINE_PLUS
+        )
         assert "VV1 IN GND" in line_multi
 
         # Test current source with DC and AC components
         current_source = CurrentSource("I1")
         current_source.assign_nodes(["POS", "NEG"])
         current_source.value = "DC 1mA AC 0.5mA 90"  # DC + AC with phase
-        line = current_source.get_spice_line(WritingStyle.STANDARD, LineFormat.SINGLE_LINE)
+        line = current_source.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.SINGLE_LINE
+        )
         assert "II1 POS NEG DC 1mA AC 0.5mA 90" in line
 
         # Test voltage source with complex PWL (Piece-Wise Linear)
         voltage_source_pwl = VoltageSource("V2")
         voltage_source_pwl.assign_nodes(["A", "B"])
         voltage_source_pwl.value = "PWL(0 0 1n 5 2n 0 3n 5)"  # Complex PWL waveform
-        line = voltage_source_pwl.get_spice_line(WritingStyle.STANDARD, LineFormat.SINGLE_LINE)
+        line = voltage_source_pwl.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.SINGLE_LINE
+        )
         assert "VV2 A B PWL(0 0 1n 5 2n 0 3n 5)" in line
 
         # Test current source with parameters
         current_source = CurrentSource("I1")
         current_source.assign_nodes(["0", "1"])
         current_source.value = "1mA AC=0.5mA"  # Add AC parameter
-        line = current_source.get_spice_line(WritingStyle.STANDARD, LineFormat.SINGLE_LINE)
+        line = current_source.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.SINGLE_LINE
+        )
         assert "II1 0 1 1mA AC=0.5mA" in line
 
         # Test voltage source with complex parameters
         voltage_source = VoltageSource("V1")
         voltage_source.assign_nodes(["0", "1"])
         voltage_source.value = "5V PULSE(0 5 0 1n 1n 10u 20u)"  # Complex PULSE source
-        line = voltage_source.get_spice_line(WritingStyle.STANDARD, LineFormat.SINGLE_LINE)
+        line = voltage_source.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.SINGLE_LINE
+        )
         assert "VV1 0 1 5V PULSE(0 5 0 1n 1n 10u 20u)" in line
