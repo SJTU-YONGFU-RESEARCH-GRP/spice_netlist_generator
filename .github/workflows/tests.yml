@@ -79,7 +79,7 @@ jobs:
     - name: Check package
       run: |
         twine check dist/*
-        python -c "import sys; sys.path.insert(0, 'src'); import spice_netlist_generator; print('Package imports successfully')"
+        python -c "import sys; sys.path.insert(0, 'src'); import netlist_generator; print('Package imports successfully')"
 
     - name: Upload build artifacts
       uses: actions/upload-artifact@v3

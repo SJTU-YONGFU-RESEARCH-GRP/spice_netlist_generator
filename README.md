@@ -17,7 +17,7 @@ A Python CLI tool for generating random SPICE (Simulation Program with Integrate
 - **Complete Device Support**: 8 device types - resistors, capacitors, inductors, voltage/current sources, diodes, BJTs, and MOSFETs
 - **Ngspice Integration**: Built-in ngspice simulation with automatic model definitions and analysis commands
 - **Realistic Device Parameters**: MOSFETs include W/L dimensions and optional area/perimeter parameters (AD/AS/PD/PS)
-- **Automatic Model Inclusion**: Standard SPICE models for diodes (1N4148), BJTs (2N2222/2N2907), and MOSFETs (NMOS/PMOS)
+- **Automatic Model Inclusion**: Standard SPICE models for diodes, BJTs, and MOSFETs (NMOS/PMOS)
 - **Flexible Naming Conventions**: Numeric (R1, C2), alphabetic (Ra, Cb), mixed (1a, 2b), or random naming
 - **Comprehensive Line Formats**: Single-line, multi-line (+/\\ continuation), tabular columns, compact, traditional SPICE style, mixed
 - **Writing Styles**: Compact, standard, or verbose formatting with detailed comments
@@ -324,17 +324,34 @@ The `NetlistConfig` dataclass supports the following options:
 ## Project Structure
 
 ```
-spice_netlist_generator/
+spice_netlist_parser/
 ├── src/
 │   ├── __init__.py
-│   ├── main.py              # CLI entry point
+│   ├── main.py                     # CLI entry point
 │   └── netlist_generator/
 │       ├── __init__.py
-│       └── generator.py     # Core generator logic
-├── docs/
-│   └── CONSTRAINTS_PY.md    # Python development constraints
-├── netlist_generator.sh     # Shell script wrapper
-├── netlist.cir             # Example generated netlist
+│       └── generator.py            # Core generator logic
+├── tests/
+│   ├── __init__.py
+│   ├── conftest.py
+│   ├── test_generator.py
+│   ├── test_main.py
+│   └── test_main.py.backup
+├── examples/
+│   ├── 100.sp
+│   ├── 1k.sp
+│   ├── 10k.sp
+│   ├── 100k.sp
+│   └── 1m.sp
+├── dist/
+│   ├── spice_netlist_generator-1.0.0-py3-none-any.whl
+│   └── spice_netlist_generator-1.0.0.tar.gz
+├── htmlcov/                        # HTML coverage reports
+├── pyproject.toml                   # Project configuration
+├── netlist_generator.sh             # Shell script wrapper
+├── test.cir                         # Example generated netlist
+├── coverage.xml                     # Coverage report
+├── LICENSE
 └── README.md
 ```
 
@@ -460,7 +477,6 @@ python src/main.py [options]
 ### **Development Requirements**
 - All code must pass CI checks (linting, tests, type checking)
 - Maintain 80%+ test coverage
-- Follow the coding standards in `CONSTRAINTS_PY.md`
 - Add type annotations for all new functions
 - Include comprehensive docstrings
 - Update documentation for API changes
