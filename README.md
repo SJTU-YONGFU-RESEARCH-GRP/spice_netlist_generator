@@ -1,35 +1,40 @@
 # Random SPICE Netlist Generator
 
-A Python library for generating random SPICE (Simulation Program with Integrated Circuits Emphasis) netlists with configurable device types, sizes, and formatting styles.
+A Python CLI tool for generating random SPICE (Simulation Program with Integrated Circuits Emphasis) netlists with configurable device types, connectivity guarantees, and ngspice simulation integration.
 
 ## Features
 
-- **Random Circuit Generation**: Creates connected circuits with guaranteed connectivity
-- **Multiple Device Types**: Supports resistors, capacitors, inductors, voltage/current sources, diodes, BJTs, and MOSFETs
-- **Ngspice Compatible**: Includes proper SPICE model definitions for all semiconductor devices
-- **Realistic Device Parameters**: MOSFETs include W/L dimensions and optional AD/AS/PD/PS parameters
-- **Automatic Model Inclusion**: BJT, MOSFET, and diode models are automatically added when needed
-- **Flexible Naming**: Numeric (R1, C2), alphabetic (Ra, Cb), mixed (1a, 2b), or random naming
-- **Various Line Formats**: Single-line, multi-line with +, or multi-line with \
-- **Writing Styles**: Compact, standard, or verbose formatting
-- **Graph-Based Connectivity**: Ensures circuits are properly connected with at least 2 nodes
-- **Reproducible Generation**: Optional seed for consistent results
+- **Random Circuit Generation**: Creates connected circuits with guaranteed connectivity using graph-based algorithms
+- **Complete Device Support**: 8 device types - resistors, capacitors, inductors, voltage/current sources, diodes, BJTs, and MOSFETs
+- **Ngspice Integration**: Built-in ngspice simulation with automatic model definitions and analysis commands
+- **Realistic Device Parameters**: MOSFETs include W/L dimensions and optional area/perimeter parameters (AD/AS/PD/PS)
+- **Automatic Model Inclusion**: Standard SPICE models for diodes (1N4148), BJTs (2N2222/2N2907), and MOSFETs (NMOS/PMOS)
+- **Flexible Naming Conventions**: Numeric (R1, C2), alphabetic (Ra, Cb), mixed (1a, 2b), or random naming
+- **Comprehensive Line Formats**: Single-line, multi-line (+/\\ continuation), tabular columns, compact, traditional SPICE style, mixed
+- **Writing Styles**: Compact, standard, or verbose formatting with detailed comments
+- **Connectivity Guarantee**: Advanced graph-based connectivity ensures all circuits are properly connected, with special handling for inductors to prevent singular matrix errors
+- **Reproducible Generation**: Optional random seed for consistent, repeatable results
+- **CLI Interface**: Comprehensive command-line interface with extensive customization options
 
 ## Installation
 
 ```bash
 # Clone the repository
-git clone <repository-url>
-cd spice-netlist-generator
+git clone https://github.com/SJTU-YONGFU-RESEARCH-GRP/spice_netlist_generator.git
+cd spice_netlist_generator
 
-# Install dependencies
+# Install in development mode
 pip install -e .
 ```
+
+**Requirements:**
+- Python 3.10+
+- ngspice (optional, for simulation features)
 
 ## Quick Start
 
 ```python
-from spice_generator import RandomNetlistGenerator, NetlistConfig, DeviceType
+from netlist_generator.generator import RandomNetlistGenerator, NetlistConfig, DeviceType
 
 # Create a configuration
 config = NetlistConfig(
@@ -47,27 +52,46 @@ netlist = generator.generate_netlist()
 print(netlist)
 ```
 
+**Command Line Usage:**
+
+```bash
+# Quick random netlist with 3 device types and 10 devices
+python src/main.py -t 3 -n 10
+
+# Custom device types with voltage source
+python src/main.py -d r,c,v -n 10 -o my_circuit.cir
+
+# Generate and run ngspice simulation
+python src/main.py -d r,c,l,v,i,d,q,m -n 15 --run-ngspice --analysis-type ac
+```
+
 ## Ngspice Integration
 
-The generator can automatically run ngspice simulations:
+The generator includes built-in ngspice simulation capabilities with automatic analysis execution and result display.
+
+### Automated Simulation
 
 ```bash
 # Generate and simulate with default OP analysis
 python src/main.py -t 3 -n 10 --run-ngspice
 
-# Run AC analysis
+# Run AC small-signal analysis
 python src/main.py -d r,c,l,v -n 15 --run-ngspice --analysis-type ac
 
-# Run transient analysis
+# Run transient time-domain analysis
 python src/main.py -t 4 -n 20 --run-ngspice --analysis-type tran
+
+# Run DC sweep analysis
+python src/main.py -d r,c,v -n 10 --run-ngspice --analysis-type dc
 ```
 
 ### Analysis Types
 
-- **op**: Operating point analysis (default) - finds DC operating points
-- **ac**: AC small-signal frequency sweep - frequency response analysis
-- **tran**: Time-domain transient analysis - time-based simulation
-- **dc**: DC sweep analysis - parameter sweep analysis
+- **dc_tran** (default): Combined DC sweep and transient analysis for comprehensive circuit testing
+- **op**: Operating point analysis - finds DC operating points and displays all node voltages/currents
+- **ac**: AC small-signal analysis - frequency sweep from 1Hz to 1MHz with decade spacing
+- **tran**: Transient analysis - time-domain simulation from 0 to 10ms with 1µs steps
+- **dc**: DC sweep analysis - voltage source V1 sweep from 0V to 10V
 
 ### Installation
 
@@ -108,40 +132,62 @@ ngspice my_circuit.cir
 
 ## Command Line Usage
 
-The package includes a comprehensive command-line interface:
+The package includes a comprehensive command-line interface. You can use either the Python script directly or the shell script wrapper.
+
+### Basic Usage
 
 ```bash
-# Generate a simple RC circuit
-python src/main.py -d r,c,v -n 5 -o circuit.cir
+# Quick random netlist (3 random device types, 10 devices)
+python src/main.py -t 3 -n 10
 
-# Generate with alphabetic naming and verbose style
-python src/main.py --devices resistor,capacitor --num-devices 8 --naming alphabetic --style verbose
+# Specify exact device types
+python src/main.py -d r,c,v -n 10 -o circuit.cir
 
-# Use the shell script (Linux/macOS)
-./run_netlist_generator.sh -d r,c,l,v,i,d,q,m -n 10 --format multi_plus
+# Use the shell script wrapper (Linux/macOS/Windows WSL)
+./run_netlist_generator.sh -t 4 -n 15 --run-ngspice
+```
+
+### Advanced Options
+
+```bash
+# Generate with specific formatting and naming
+python src/main.py -d r,c,l,v,i,d,q,m -n 20 \
+    --naming alphabetic \
+    --format multi_plus \
+    --style verbose \
+    --seed 42
+
+# Disable comments and analysis commands
+python src/main.py -d r,c,v -n 10 --no-comments --no-analysis
+
+# Randomize comment inclusion
+python src/main.py -d r,c,d,q -n 15 --random-comments
 ```
 
 ## Writing Styles
 
+The generator supports three writing styles that control the level of detail and formatting in the generated netlists.
+
 ### Compact Style
+Minimal formatting with essential information only:
 ```spice
-*Resistor Network Circuit
-R1 input n1 1k ; Input resistor
-R2 n1 n2 2k ; Series resistor
-R3 n2 output 1.5k ; Output resistor
-R4 n1 gnd 10k ; Parallel resistor to ground
+* Random SPICE Netlist
+Vbrn 0 1 SIN(0
++ 9.0 1524)               ; V device
+Lbfo 1 0 2.1m                            ; L device
 .OP
 .END
 ```
 
 ### Standard Style
+Balanced formatting with basic comments and analysis commands:
 ```spice
-*Resistor Network Circuit
-* Generated by SPICE Netlist Generator
-R1 input n1 1k ; Input resistor
-R2 n1 n2 2k ; Series resistor
-R3 n2 output 1.5k ; Output resistor
-R4 n1 gnd 10k ; Parallel resistor to ground
+* Random SPICE Netlist
+* Generated with 5 devices
+* Device types: R, C, V
+R1 0 1 1k ; R device
+C1 1 0 1u ; C device
+V1 0 1 DC 5 ; V device
 .OP
 .AC DEC 10 1 1MEG
 .TRAN 1u 10m
@@ -149,17 +195,16 @@ R4 n1 gnd 10k ; Parallel resistor to ground
 ```
 
 ### Verbose Style
+Detailed formatting with extensive comments and explanations:
 ```spice
-*Resistor Network Circuit
-* Generated by SPICE Netlist Generator v0.1.0
-* Circuit Type: resistor_network
-* Style: verbose
-* Size: small
-* Generated on: 2025-12-18 15:30:00
-R1       input    n1       1k       ; Input resistor
-R2       n1       n2       2k       ; Series resistor
-R3       n2       output   1.5k     ; Output resistor
-R4       n1       gnd      10k      ; Parallel resistor to ground
+* Random SPICE Netlist
+* Generated with 5 devices
+* Device types: R, C, V
+* Naming: numeric
+* Format: multi_plus
+R1       0        1        1k       ; R device
+C1       1        0        1u       ; C device
+V1       0        1        DC 5     ; V device
 * Analysis Commands
 * .OP performs a DC operating point analysis
 .OP
@@ -168,111 +213,55 @@ R4       n1       gnd      10k      ; Parallel resistor to ground
 * .TRAN performs transient analysis
 .TRAN 1u 10m
 .END
-```
-
-### Educational Style
-```spice
-*Resistor Network Circuit
-* Educational SPICE Netlist Example
-* This netlist demonstrates a resistor network circuit
-* Each component is labeled with its purpose and connections
-* Study the node connections and component values carefully
-R1       input    n1       1k       ; Input resistor
-R2       n1       n2       2k       ; Series resistor
-R3       n2       output   1.5k     ; Output resistor
-R4       n1       gnd      10k      ; Parallel resistor to ground
-* Analysis Commands
-* .OP performs a DC operating point analysis
-.OP
-* .AC performs AC small-signal analysis
-.AC DEC 10 1 1MEG
-* .TRAN performs transient analysis
-.TRAN 1u 10m
-.END
-```
-
-## Circuit Types
-
-### Resistor Networks
-```python
-# Series resistor chain
-generator.generate_netlist("resistor_network", {"config": "series"})
-
-# Parallel resistors
-generator.generate_netlist("resistor_network", {"config": "parallel"})
-
-# Mixed series-parallel (default)
-generator.generate_netlist("resistor_network", {"config": "series_parallel"})
-```
-
-### RC Filters
-```python
-# Low-pass filter with 1kHz cutoff
-generator.generate_netlist("rc_filter", {
-    "filter_type": "low_pass",
-    "cutoff_freq": 1000
-})
-
-# High-pass filter with 5kHz cutoff
-generator.generate_netlist("rc_filter", {
-    "filter_type": "high_pass",
-    "cutoff_freq": 5000
-})
-```
-
-### Operational Amplifier Circuits
-```python
-# Inverting amplifier with gain of 10
-generator.generate_netlist("opamp", {
-    "config": "inverting",
-    "gain": 10
-})
-
-# Non-inverting amplifier with gain of 5
-generator.generate_netlist("opamp", {
-    "config": "non_inverting",
-    "gain": 5
-})
-```
-
-### Transistor Amplifiers
-```python
-# Common-emitter amplifier
-generator.generate_netlist("transistor_amp", {"config": "common_emitter"})
-
-# Common-base amplifier
-generator.generate_netlist("transistor_amp", {"config": "common_base"})
-```
-
-### Digital Circuits
-```python
-# CMOS inverter
-generator.generate_netlist("digital", {"gate_type": "inverter"})
-
-# CMOS NAND gate
-generator.generate_netlist("digital", {"gate_type": "nand"})
 ```
 
 ## Examples
 
-Run the example script to generate various netlists:
+Generate various types of random circuits:
 
 ```bash
-python examples/generate_examples.py
-```
+# Simple RC circuit
+python src/main.py -d r,c,v -n 5 -o rc_circuit.cir
 
-This will create example netlists in `examples/output/` demonstrating different combinations of styles, sizes, and circuit types.
+# Complex analog circuit with all device types
+python src/main.py -d r,c,l,v,i,d,q,m -n 15 --style verbose
+
+# Digital circuit with MOSFETs
+python src/main.py -d m,v -n 8 --naming alphabetic -o digital.cir
+
+# Reproducible circuit generation
+python src/main.py -d r,c,d,q -n 10 --seed 42 -o reproducible.cir
+```
 
 ## Configuration Options
 
-The `NetlistConfig` class supports the following options:
+The `NetlistConfig` dataclass supports the following options:
 
-- `style`: Writing style (WritingStyle enum)
-- `size`: Netlist size (NetlistSize enum)
-- `include_comments`: Whether to include explanatory comments
-- `include_models`: Whether to include device models
-- `include_analysis`: Whether to include analysis commands
-- `custom_size`: Custom size multiplier (when size=NetlistSize.CUSTOM)
+- `device_types`: List of device types to include (required)
+- `num_devices`: Number of devices to generate (required)
+- `naming_convention`: Component naming style - NUMERIC, ALPHABETIC, MIXED, or RANDOM (default: NUMERIC)
+- `line_format`: Line continuation format - SINGLE_LINE, MULTI_LINE_PLUS, or MULTI_LINE_BACKSLASH (default: SINGLE_LINE)
+- `writing_style`: Overall formatting style - COMPACT, STANDARD, or VERBOSE (default: STANDARD)
+- `include_comments`: Whether to include explanatory comments (default: True)
+- `include_analysis`: Whether to include analysis commands (.OP, .AC, .TRAN) (default: True)
+- `seed`: Random seed for reproducible generation (optional)
+
+## Project Structure
+
+```
+spice_netlist_generator/
+├── src/
+│   ├── __init__.py
+│   ├── main.py              # CLI entry point
+│   └── netlist_generator/
+│       ├── __init__.py
+│       └── generator.py     # Core generator logic
+├── docs/
+│   └── CONSTRAINTS_PY.md    # Python development constraints
+├── run_netlist_generator.sh # Shell script wrapper
+├── netlist.cir             # Example generated netlist
+└── README.md
+```
 
 ## SPICE Simulation
 
@@ -285,40 +274,64 @@ Generated netlists can be simulated using various SPICE simulators:
 
 ## Development
 
+### Project Setup
+```bash
+# Install in development mode
+pip install -e .
+
+# Install development dependencies (if available)
+pip install -e ".[dev]"
+```
+
 ### Testing
 ```bash
-# Run tests
+# Run tests (when test suite is available)
 pytest
 
 # Run tests with coverage
-pytest --cov=spice_generator --cov-report=html
+pytest --cov=src --cov-report=html
 ```
 
 ### Code Quality
 ```bash
-# Format code
-ruff format .
+# Format code with ruff
+ruff format src/
 
-# Check code quality
-ruff check .
+# Check code quality and style
+ruff check src/
 
-# Type checking
+# Type checking (if mypy configuration exists)
 mypy src/
+```
+
+### Running the Generator
+```bash
+# From project root
+python src/main.py [options]
+
+# Using the shell script
+./run_netlist_generator.sh [options]
 ```
 
 ## Contributing
 
-1. Fork the repository
-2. Create a feature branch
+1. Fork the repository: https://github.com/SJTU-YONGFU-RESEARCH-GRP/spice_netlist_generator
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
 3. Add tests for new functionality
-4. Ensure all tests pass
-5. Submit a pull request
+4. Ensure all tests pass (`pytest`)
+5. Format code (`ruff format src/`)
+6. Submit a pull request
 
 ## License
 
 MIT License - see LICENSE file for details.
 
+## Repository
+
+- **GitHub**: https://github.com/SJTU-YONGFU-RESEARCH-GRP/spice_netlist_generator
+
 ## Acknowledgments
 
 - SPICE was originally developed at UC Berkeley
 - Thanks to the open-source SPICE community for continued development
+- Built with modern Python practices and comprehensive type annotations
