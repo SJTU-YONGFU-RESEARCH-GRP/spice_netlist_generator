@@ -34,13 +34,13 @@ def setup_logging(verbose: bool = False) -> None:
     level = logging.DEBUG if verbose else logging.INFO
     logging.basicConfig(
         level=level,
-        format='%(asctime)s - %(name)s - %(levelname)s - %(message)s',
-        datefmt='%Y-%m-%d %H:%M:%S'
+        format="%(asctime)s - %(name)s - %(levelname)s - %(message)s",
+        datefmt="%Y-%m-%d %H:%M:%S",
     )
 
     # Suppress noisy loggers
-    logging.getLogger('urllib3').setLevel(logging.WARNING)
-    logging.getLogger('requests').setLevel(logging.WARNING)
+    logging.getLogger("urllib3").setLevel(logging.WARNING)
+    logging.getLogger("requests").setLevel(logging.WARNING)
 
 
 def parse_device_types(device_str: str) -> list[DeviceType]:
@@ -56,29 +56,29 @@ def parse_device_types(device_str: str) -> list[DeviceType]:
         ValueError: If invalid device type is specified.
     """
     device_map = {
-        'r': DeviceType.RESISTOR,
-        'c': DeviceType.CAPACITOR,
-        'l': DeviceType.INDUCTOR,
-        'v': DeviceType.VOLTAGE_SOURCE,
-        'i': DeviceType.CURRENT_SOURCE,
-        'd': DeviceType.DIODE,
-        'q': DeviceType.BJT_TRANSISTOR,
-        'm': DeviceType.MOSFET,
-        'resistor': DeviceType.RESISTOR,
-        'capacitor': DeviceType.CAPACITOR,
-        'inductor': DeviceType.INDUCTOR,
-        'voltage': DeviceType.VOLTAGE_SOURCE,
-        'current': DeviceType.CURRENT_SOURCE,
-        'diode': DeviceType.DIODE,
-        'bjt': DeviceType.BJT_TRANSISTOR,
-        'mosfet': DeviceType.MOSFET,
+        "r": DeviceType.RESISTOR,
+        "c": DeviceType.CAPACITOR,
+        "l": DeviceType.INDUCTOR,
+        "v": DeviceType.VOLTAGE_SOURCE,
+        "i": DeviceType.CURRENT_SOURCE,
+        "d": DeviceType.DIODE,
+        "q": DeviceType.BJT_TRANSISTOR,
+        "m": DeviceType.MOSFET,
+        "resistor": DeviceType.RESISTOR,
+        "capacitor": DeviceType.CAPACITOR,
+        "inductor": DeviceType.INDUCTOR,
+        "voltage": DeviceType.VOLTAGE_SOURCE,
+        "current": DeviceType.CURRENT_SOURCE,
+        "diode": DeviceType.DIODE,
+        "bjt": DeviceType.BJT_TRANSISTOR,
+        "mosfet": DeviceType.MOSFET,
     }
 
     device_types = []
-    for device in device_str.split(','):
+    for device in device_str.split(","):
         device = device.strip().lower()
         if device not in device_map:
-            available = ', '.join(device_map.keys())
+            available = ", ".join(device_map.keys())
             raise ValueError(f"Unknown device type: {device}. Available: {available}")
         device_types.append(device_map[device])
 
@@ -157,107 +157,111 @@ Analysis Types:
   tran    - Transient time-domain analysis
   dc      - DC sweep analysis
   dc_tran - Combined DC and transient analysis (default)
-        """
+        """,
     )
 
     # Create mutually exclusive group for device specification
     device_group = parser.add_mutually_exclusive_group(required=True)
 
     device_group.add_argument(
-        '-t', '--num-types',
+        "-t",
+        "--num-types",
         type=int,
         choices=range(1, 9),  # 1-8 device types available
-        help='Number of random device types to include (1-8)'
+        help="Number of random device types to include (1-8)",
     )
 
     device_group.add_argument(
-        '-d', '--devices',
-        help='Comma-separated list of device types to include'
+        "-d", "--devices", help="Comma-separated list of device types to include"
     )
 
     parser.add_argument(
-        '-n', '--num-devices',
+        "-n",
+        "--num-devices",
         type=int,
         required=True,
-        help='Number of devices to generate'
+        help="Number of devices to generate",
     )
 
     # Optional arguments with randomized defaults
     parser.add_argument(
-        '-o', '--output',
+        "-o",
+        "--output",
         type=str,
-        default='netlist.cir',
-        help='Output file path (default: netlist.cir)'
+        default="netlist.cir",
+        help="Output file path (default: netlist.cir)",
     )
 
     parser.add_argument(
-        '--naming',
-        choices=['numeric', 'alphabetic', 'mixed', 'random'],
-        default='random',
-        help='Component naming convention (default: random)'
+        "--naming",
+        choices=["numeric", "alphabetic", "mixed", "random"],
+        default="random",
+        help="Component naming convention (default: random)",
     )
 
     parser.add_argument(
-        '--format',
-        choices=['single', 'multi_plus', 'multi_backslash', 'tabular', 'compact', 'traditional', 'mixed'],
-        default='multi_plus',
-        help='Line formatting style (default: multi_plus)'
+        "--format",
+        choices=[
+            "single",
+            "multi_plus",
+            "multi_backslash",
+            "tabular",
+            "compact",
+            "traditional",
+            "mixed",
+        ],
+        default="multi_plus",
+        help="Line formatting style (default: multi_plus)",
     )
 
     parser.add_argument(
-        '--style',
-        choices=['compact', 'standard', 'verbose'],
-        default='verbose',
-        help='Writing style (default: verbose)'
+        "--style",
+        choices=["compact", "standard", "verbose"],
+        default="verbose",
+        help="Writing style (default: verbose)",
     )
 
     parser.add_argument(
-        '--random-comments',
-        action='store_true',
-        help='Randomize whether to include comments'
+        "--random-comments",
+        action="store_true",
+        help="Randomize whether to include comments",
     )
 
     parser.add_argument(
-        '--no-comments',
-        action='store_true',
-        help='Disable explanatory comments'
+        "--no-comments", action="store_true", help="Disable explanatory comments"
     )
 
     parser.add_argument(
-        '--no-analysis',
-        action='store_true',
-        help='Disable analysis commands'
+        "--no-analysis", action="store_true", help="Disable analysis commands"
     )
 
     parser.add_argument(
-        '--seed',
-        type=int,
-        help='Random seed for reproducible generation'
+        "--seed", type=int, help="Random seed for reproducible generation"
     )
 
     parser.add_argument(
-        '--run-ngspice',
-        action='store_true',
-        help='Run ngspice simulation after generating netlist'
+        "--run-ngspice",
+        action="store_true",
+        help="Run ngspice simulation after generating netlist",
     )
 
     parser.add_argument(
-        '--analysis-type',
-        choices=['op', 'ac', 'tran', 'dc', 'dc_tran'],
-        default='dc_tran',
-        help='Type of analysis to run (default: dc_tran)'
+        "--analysis-type",
+        choices=["op", "ac", "tran", "dc", "dc_tran"],
+        default="dc_tran",
+        help="Type of analysis to run (default: dc_tran)",
     )
 
     parser.add_argument(
-        '-v', '--verbose',
-        action='store_true',
-        help='Enable verbose logging'
+        "-v", "--verbose", action="store_true", help="Enable verbose logging"
     )
 
     return parser
 
 
-def select_random_device_types(num_types: int, seed: int | None = None) -> list[DeviceType]:
+def select_random_device_types(
+    num_types: int, seed: int | None = None
+) -> list[DeviceType]:
     """Select random device types.
 
     Args:
@@ -282,10 +286,7 @@ def check_ngspice_available() -> bool:
     """
     try:
         result = subprocess.run(
-            ['ngspice', '--version'],
-            capture_output=True,
-            text=True,
-            timeout=5
+            ["ngspice", "--version"], capture_output=True, text=True, timeout=5
         )
         return result.returncode == 0
     except (subprocess.TimeoutExpired, FileNotFoundError, subprocess.SubprocessError):
@@ -305,66 +306,87 @@ def run_ngspice_simulation(netlist_path: Path, analysis_type: str) -> bool:
     logger = logging.getLogger(__name__)
 
     try:
-        logger.info("Running ngspice %s analysis on %s", analysis_type.upper(), netlist_path)
+        logger.info(
+            "Running ngspice %s analysis on %s", analysis_type.upper(), netlist_path
+        )
 
         # Create ngspice commands based on analysis type
         commands = []
-        if analysis_type == 'op':
-            commands = ['op\n', 'print all\n', 'quit\n']
-        elif analysis_type == 'ac':
-            commands = ['ac dec 10 1 1MEG\n', 'print vdb(out)\n', 'quit\n']
-        elif analysis_type == 'tran':
-            commands = ['tran 1u 10m\n', 'print v(out)\n', 'quit\n']
-        elif analysis_type == 'dc':
-            commands = ['dc V1 0 10 0.1\n', 'print v(out)\n', 'quit\n']
-        elif analysis_type == 'dc_tran':
+        if analysis_type == "op":
+            commands = ["op\n", "print all\n", "quit\n"]
+        elif analysis_type == "ac":
+            commands = ["ac dec 10 1 1MEG\n", "print vdb(out)\n", "quit\n"]
+        elif analysis_type == "tran":
+            commands = ["tran 1u 10m\n", "print v(out)\n", "quit\n"]
+        elif analysis_type == "dc":
+            commands = ["dc V1 0 10 0.1\n", "print v(out)\n", "quit\n"]
+        elif analysis_type == "dc_tran":
             # Run both DC and TRAN analyses (skip AC as requested)
             commands = [
-                'dc V1 0 5 0.5\n', 'print v(out)\n',
-                'tran 1u 5m\n', 'print v(out)\n',
-                'quit\n'
+                "dc V1 0 5 0.5\n",
+                "print v(out)\n",
+                "tran 1u 5m\n",
+                "print v(out)\n",
+                "quit\n",
             ]
 
         # Run ngspice with the commands
         process = subprocess.Popen(
-            ['ngspice', '-b', str(netlist_path)],  # -b for batch mode
+            ["ngspice", "-b", str(netlist_path)],  # -b for batch mode
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             stderr=subprocess.PIPE,
-            text=True
+            text=True,
         )
 
         # Send commands to ngspice
-        stdout, stderr = process.communicate(''.join(commands), timeout=30)
+        stdout, stderr = process.communicate("".join(commands), timeout=30)
 
         if process.returncode == 0:
             logger.info("Ngspice simulation completed successfully")
 
             # Parse and display key results
-            lines = stdout.split('\n')
+            lines = stdout.split("\n")
             result_lines = []
 
             for line in lines:
                 # Look for result output (typically after analysis commands)
-                if any(keyword in line for keyword in ['Values:', 'Index', 'v(', 'i(', 'Node', 'Branch', 'V(', 'I(']):
+                if any(
+                    keyword in line
+                    for keyword in [
+                        "Values:",
+                        "Index",
+                        "v(",
+                        "i(",
+                        "Node",
+                        "Branch",
+                        "V(",
+                        "I(",
+                    ]
+                ):
                     result_lines.append(line)
                     if len(result_lines) > 15:  # Limit output
                         break
 
             if result_lines:
-                print("\n" + "="*50)
+                print("\n" + "=" * 50)
                 print("NGSPICE SIMULATION RESULTS")
-                print("="*50)
+                print("=" * 50)
                 for line in result_lines:
                     print(line)
-                print("="*50)
+                print("=" * 50)
             else:
                 logger.info("Simulation completed successfully")
-                logger.info("Use ngspice interactively for detailed plotting: ngspice %s", netlist_path)
+                logger.info(
+                    "Use ngspice interactively for detailed plotting: ngspice %s",
+                    netlist_path,
+                )
 
             return True
         else:
-            logger.error("Ngspice simulation failed (exit code: %d)", process.returncode)
+            logger.error(
+                "Ngspice simulation failed (exit code: %d)", process.returncode
+            )
             if stderr:
                 logger.error("Error details: %s", stderr[:300])  # Limit error output
             return False
@@ -426,7 +448,7 @@ def main() -> None:
             include_comments=include_comments,
             include_analysis=not args.no_analysis,
             analysis_type=args.analysis_type,
-            seed=args.seed
+            seed=args.seed,
         )
 
         logger.debug("Configuration created: %s", config)
@@ -441,7 +463,7 @@ def main() -> None:
         output_path.parent.mkdir(parents=True, exist_ok=True)
 
         try:
-            with open(output_path, 'w', encoding='utf-8') as f:
+            with open(output_path, "w", encoding="utf-8") as f:
                 f.write(netlist)
             logger.info("Netlist written to: %s", output_path.absolute())
         except OSError as e:
@@ -449,11 +471,15 @@ def main() -> None:
             raise
 
         comment_status = "with" if include_comments else "without"
-        logger.info("Generated netlist with %d devices (%d lines)",
-                   args.num_devices, len(netlist.splitlines()))
-        logger.info("Device types: %s", ', '.join(dt.value for dt in device_types))
-        logger.info("Style: %s, Format: %s, Naming: %s",
-                   args.style, args.format, args.naming)
+        logger.info(
+            "Generated netlist with %d devices (%d lines)",
+            args.num_devices,
+            len(netlist.splitlines()),
+        )
+        logger.info("Device types: %s", ", ".join(dt.value for dt in device_types))
+        logger.info(
+            "Style: %s, Format: %s, Naming: %s", args.style, args.format, args.naming
+        )
         logger.info("Comments: %s", comment_status)
 
         # Run ngspice simulation if requested
@@ -462,7 +488,9 @@ def main() -> None:
             if check_ngspice_available():
                 success = run_ngspice_simulation(output_path, args.analysis_type)
                 if not success:
-                    logger.warning("Netlist generated successfully but simulation failed")
+                    logger.warning(
+                        "Netlist generated successfully but simulation failed"
+                    )
                     logger.info("You can run ngspice manually: ngspice %s", output_path)
             else:
                 logger.warning("ngspice not found on system")

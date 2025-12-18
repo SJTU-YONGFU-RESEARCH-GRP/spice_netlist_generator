@@ -171,7 +171,9 @@ class TwoTerminalDevice(Device):
     def get_spice_line(self, style: WritingStyle, format_type: LineFormat) -> str:
         """Generate SPICE line for two-terminal device."""
         if len(self.nodes) < 2:
-            raise ValueError(f"Device {self.name} requires 2 nodes, got {len(self.nodes)}")
+            raise ValueError(
+                f"Device {self.name} requires 2 nodes, got {len(self.nodes)}"
+            )
 
         base_line = f"{self.device_type.value}{self.name} {self.nodes[0]} {self.nodes[1]} {self.value}"
 
@@ -228,11 +230,13 @@ class Resistor(TwoTerminalDevice):
 
     def __init__(self, name: str) -> None:
         """Initialize resistor with random value."""
-        value = random.choice([
-            f"{random.randint(1, 1000)}",
-            f"{random.randint(1, 100)}k",
-            f"{random.uniform(0.1, 10):.1f}M"
-        ])
+        value = random.choice(
+            [
+                f"{random.randint(1, 1000)}",
+                f"{random.randint(1, 100)}k",
+                f"{random.uniform(0.1, 10):.1f}M",
+            ]
+        )
         super().__init__(DeviceType.RESISTOR, name, value)
 
 
@@ -241,12 +245,14 @@ class Capacitor(TwoTerminalDevice):
 
     def __init__(self, name: str) -> None:
         """Initialize capacitor with random value."""
-        value = random.choice([
-            f"{random.randint(1, 1000)}p",
-            f"{random.randint(1, 100)}n",
-            f"{random.uniform(0.1, 10):.1f}u",
-            f"{random.uniform(0.1, 10):.1f}m"
-        ])
+        value = random.choice(
+            [
+                f"{random.randint(1, 1000)}p",
+                f"{random.randint(1, 100)}n",
+                f"{random.uniform(0.1, 10):.1f}u",
+                f"{random.uniform(0.1, 10):.1f}m",
+            ]
+        )
         super().__init__(DeviceType.CAPACITOR, name, value)
 
 
@@ -255,11 +261,13 @@ class Inductor(TwoTerminalDevice):
 
     def __init__(self, name: str) -> None:
         """Initialize inductor with random value."""
-        value = random.choice([
-            f"{random.randint(1, 1000)}n",
-            f"{random.uniform(0.1, 10):.1f}u",
-            f"{random.uniform(0.1, 10):.1f}m"
-        ])
+        value = random.choice(
+            [
+                f"{random.randint(1, 1000)}n",
+                f"{random.uniform(0.1, 10):.1f}u",
+                f"{random.uniform(0.1, 10):.1f}m",
+            ]
+        )
         super().__init__(DeviceType.INDUCTOR, name, value)
 
 
@@ -268,11 +276,13 @@ class VoltageSource(TwoTerminalDevice):
 
     def __init__(self, name: str) -> None:
         """Initialize voltage source with random value."""
-        value = random.choice([
-            f"{random.uniform(1, 24):.1f}V",
-            f"DC {random.uniform(1, 24):.1f}",
-            f"SIN(0 {random.uniform(1, 10):.1f} {random.randint(100, 10000)})"
-        ])
+        value = random.choice(
+            [
+                f"{random.uniform(1, 24):.1f}V",
+                f"DC {random.uniform(1, 24):.1f}",
+                f"SIN(0 {random.uniform(1, 10):.1f} {random.randint(100, 10000)})",
+            ]
+        )
         super().__init__(DeviceType.VOLTAGE_SOURCE, name, value)
 
 
@@ -281,11 +291,13 @@ class CurrentSource(TwoTerminalDevice):
 
     def __init__(self, name: str) -> None:
         """Initialize current source with random value."""
-        value = random.choice([
-            f"{random.uniform(0.001, 1):.3f}A",
-            f"DC {random.uniform(0.001, 1):.3f}",
-            f"PULSE(0 {random.uniform(0.001, 0.1):.3f} 0 1n 1n {random.uniform(1, 10)}u)"
-        ])
+        value = random.choice(
+            [
+                f"{random.uniform(0.001, 1):.3f}A",
+                f"DC {random.uniform(0.001, 1):.3f}",
+                f"PULSE(0 {random.uniform(0.001, 0.1):.3f} 0 1n 1n {random.uniform(1, 10)}u)",
+            ]
+        )
         super().__init__(DeviceType.CURRENT_SOURCE, name, value)
 
 
@@ -304,7 +316,9 @@ class Diode(Device):
     def get_spice_line(self, style: WritingStyle, format_type: LineFormat) -> str:
         """Generate SPICE line for diode."""
         if len(self.nodes) < 2:
-            raise ValueError(f"Diode {self.name} requires 2 nodes, got {len(self.nodes)}")
+            raise ValueError(
+                f"Diode {self.name} requires 2 nodes, got {len(self.nodes)}"
+            )
 
         base_line = f"{self.device_type.value}{self.name} {self.nodes[0]} {self.nodes[1]} {self.model}"
 
@@ -376,8 +390,12 @@ class MOSFET(Device):
         # Generate realistic W and L parameters
         # L (length): 0.1u to 1u (typical process lengths)
         # W (width): 1u to 100u (depending on current requirements)
-        self.length = random.choice([0.1, 0.13, 0.18, 0.25, 0.35, 0.5, 0.7, 1.0])  # Common process lengths
-        self.width = random.uniform(0.5, 100.0)  # Width in micrometers, can be fractional
+        self.length = random.choice(
+            [0.1, 0.13, 0.18, 0.25, 0.35, 0.5, 0.7, 1.0]
+        )  # Common process lengths
+        self.width = random.uniform(
+            0.5, 100.0
+        )  # Width in micrometers, can be fractional
 
         # Optional additional parameters (sometimes included)
         self.include_ad_as = random.choice([True, False])  # Area/perimeter parameters
@@ -395,7 +413,9 @@ class MOSFET(Device):
     def get_spice_line(self, style: WritingStyle, format_type: LineFormat) -> str:
         """Generate SPICE line for MOSFET with W/L and optional AD/AS/PD/PS parameters."""
         if len(self.nodes) < 4:
-            raise ValueError(f"MOSFET {self.name} requires 4 nodes, got {len(self.nodes)}")
+            raise ValueError(
+                f"MOSFET {self.name} requires 4 nodes, got {len(self.nodes)}"
+            )
 
         # Format W and L parameters
         w_param = f"W={self.width:.1f}u"
@@ -404,7 +424,7 @@ class MOSFET(Device):
         base_line = f"{self.device_type.value}{self.name} {self.nodes[0]} {self.nodes[1]} {self.nodes[2]} {self.nodes[3]} {self.model} {l_param} {w_param}"
 
         # Optionally add area/perimeter parameters for more realistic modeling
-        if hasattr(self, 'include_ad_as') and self.include_ad_as:
+        if hasattr(self, "include_ad_as") and self.include_ad_as:
             ad_param = f"AD={self.ad:.2f}p"
             as_param = f"AS={self.as_:.2f}p"
             pd_param = f"PD={self.pd:.1f}u"
@@ -550,7 +570,9 @@ class CircuitGraph:
         for device in disconnected_devices:
             # Find a suitable node to connect to ground
             # Prefer nodes that are already in the reachable set
-            connectable_nodes = [node for node in device.nodes if node in reachable_nodes]
+            connectable_nodes = [
+                node for node in device.nodes if node in reachable_nodes
+            ]
             if not connectable_nodes:
                 # If no nodes are reachable, connect any node
                 connectable_nodes = device.nodes
@@ -559,14 +581,18 @@ class CircuitGraph:
             if connect_node != ground_node:
                 self.edges.append((connect_node, ground_node))
                 mark_reachable(connect_node)  # Update reachable set
-                print(f"[INFO] Connected floating device {device.name} (node {connect_node}) to ground")
+                print(
+                    f"[INFO] Connected floating device {device.name} (node {connect_node}) to ground"
+                )
 
         # Final verification
         final_reachable: set[str] = set()
         mark_reachable(ground_node)
 
         if len(final_reachable) < len(self.nodes):
-            print(f"[WARNING] Circuit still has {len(self.nodes) - len(final_reachable)} unreachable nodes")
+            print(
+                f"[WARNING] Circuit still has {len(self.nodes) - len(final_reachable)} unreachable nodes"
+            )
             # Force connect all remaining nodes to ground as last resort
             for node in self.nodes:
                 if node not in final_reachable and node != ground_node:
@@ -657,10 +683,14 @@ class RandomNetlistGenerator:
         header = self._generate_header()
         device_lines = self._generate_device_lines(devices)
         model_lines = self._generate_models()
-        analysis_lines = self._generate_analysis() if self.config.include_analysis else []
+        analysis_lines = (
+            self._generate_analysis() if self.config.include_analysis else []
+        )
 
         # Combine all parts (models go after devices but before analysis)
-        netlist_parts = [header] + device_lines + model_lines + analysis_lines + [".END"]
+        netlist_parts = (
+            [header] + device_lines + model_lines + analysis_lines + [".END"]
+        )
 
         return "\n".join(netlist_parts)
 
@@ -679,19 +709,28 @@ class RandomNetlistGenerator:
 
         # Separate source and non-source device types
         source_types = [DeviceType.VOLTAGE_SOURCE, DeviceType.CURRENT_SOURCE]
-        non_source_types = [dt for dt in self.config.device_types if dt not in source_types]
+        non_source_types = [
+            dt for dt in self.config.device_types if dt not in source_types
+        ]
 
         # Ensure we have at least one source type available
-        available_sources = [dt for dt in self.config.device_types if dt in source_types]
+        available_sources = [
+            dt for dt in self.config.device_types if dt in source_types
+        ]
         if not available_sources:
             # If no sources specified, add voltage source by default
             available_sources = [DeviceType.VOLTAGE_SOURCE]
 
         # Calculate how many sources to include (1-3 sources maximum)
-        num_sources = min(len(available_sources), random.randint(1, min(3, self.config.num_devices // 10 + 1)))
+        num_sources = min(
+            len(available_sources),
+            random.randint(1, min(3, self.config.num_devices // 10 + 1)),
+        )
 
         # For large circuits, limit inductors to prevent singular matrix issues
-        max_inductors = min(5, self.config.num_devices // 15 + 1)  # Max 5 inductors, or 1 per 15 devices
+        max_inductors = min(
+            5, self.config.num_devices // 15 + 1
+        )  # Max 5 inductors, or 1 per 15 devices
         inductor_count = 0
 
         # Generate sources first
@@ -716,14 +755,21 @@ class RandomNetlistGenerator:
         remaining_devices = self.config.num_devices - num_sources
         for i in range(remaining_devices):
             # Select from non-source types, or all types if only sources were specified
-            available_types = non_source_types if non_source_types else self.config.device_types
+            available_types = (
+                non_source_types if non_source_types else self.config.device_types
+            )
             if not available_types:
                 available_types = [DeviceType.RESISTOR]  # Fallback
 
             # Limit inductors in large circuits to prevent singular matrix issues
-            if DeviceType.INDUCTOR in available_types and inductor_count >= max_inductors:
+            if (
+                DeviceType.INDUCTOR in available_types
+                and inductor_count >= max_inductors
+            ):
                 # Remove inductors from available types if limit reached
-                available_types = [t for t in available_types if t != DeviceType.INDUCTOR]
+                available_types = [
+                    t for t in available_types if t != DeviceType.INDUCTOR
+                ]
 
             device_type = random.choice(available_types)
 
@@ -744,7 +790,9 @@ class RandomNetlistGenerator:
                 # Sources: always connect one terminal to ground if available
                 if "0" in available_nodes and len(available_nodes) >= 2:
                     ground_node = "0"
-                    other_node = random.choice([n for n in available_nodes if n != ground_node])
+                    other_node = random.choice(
+                        [n for n in available_nodes if n != ground_node]
+                    )
                     device.nodes = [ground_node, other_node]
                 else:
                     device.nodes = random.sample(available_nodes, 2)
@@ -753,7 +801,9 @@ class RandomNetlistGenerator:
                 # Inductors should connect to existing well-connected nodes
                 if len(available_nodes) >= 3:
                     # Avoid creating new branches - connect to established circuit nodes
-                    device.nodes = random.sample(available_nodes[:max(3, len(available_nodes)//2)], 2)
+                    device.nodes = random.sample(
+                        available_nodes[: max(3, len(available_nodes) // 2)], 2
+                    )
                 else:
                     device.nodes = random.sample(available_nodes, 2)
             else:
@@ -764,11 +814,16 @@ class RandomNetlistGenerator:
                     # Bias toward including ground in connections for better connectivity
                     if random.random() < 0.7:  # 70% chance to include ground
                         if required_nodes == 2:
-                            device.nodes = ["0", random.choice([n for n in available_nodes if n != "0"])]
+                            device.nodes = [
+                                "0",
+                                random.choice([n for n in available_nodes if n != "0"]),
+                            ]
                         else:
                             # For 3+ terminal devices, include ground and random others
-                            other_nodes = random.sample([n for n in available_nodes if n != "0"],
-                                                      min(required_nodes - 1, len(available_nodes) - 1))
+                            other_nodes = random.sample(
+                                [n for n in available_nodes if n != "0"],
+                                min(required_nodes - 1, len(available_nodes) - 1),
+                            )
                             device.nodes = ["0"] + other_nodes
                             # Fill remaining slots if needed
                             while len(device.nodes) < required_nodes:
@@ -777,10 +832,14 @@ class RandomNetlistGenerator:
                                 node_counter += 1
                     else:
                         # Normal random selection
-                        device.nodes = random.sample(available_nodes, min(required_nodes, len(available_nodes)))
+                        device.nodes = random.sample(
+                            available_nodes, min(required_nodes, len(available_nodes))
+                        )
                 else:
                     # Fallback to normal random selection
-                    device.nodes = random.sample(available_nodes, min(required_nodes, len(available_nodes)))
+                    device.nodes = random.sample(
+                        available_nodes, min(required_nodes, len(available_nodes))
+                    )
 
                 # Ensure we have exactly the right number of nodes
                 while len(device.nodes) < required_nodes:
@@ -800,8 +859,11 @@ class RandomNetlistGenerator:
                         device.nodes = random.sample(available_nodes, 3)
                     else:
                         # Add new nodes
-                        device.nodes = available_nodes + [str(node_counter + j) for j in range(3 - len(available_nodes))]
-                        node_counter += (3 - len(available_nodes))
+                        device.nodes = available_nodes + [
+                            str(node_counter + j)
+                            for j in range(3 - len(available_nodes))
+                        ]
+                        node_counter += 3 - len(available_nodes)
                 elif required_nodes == 4:
                     if len(preferred_nodes) >= 4:
                         device.nodes = random.sample(preferred_nodes, 4)
@@ -809,8 +871,11 @@ class RandomNetlistGenerator:
                         device.nodes = random.sample(available_nodes, 4)
                     else:
                         # Add new nodes
-                        device.nodes = available_nodes + [str(node_counter + j) for j in range(4 - len(available_nodes))]
-                        node_counter += (4 - len(available_nodes))
+                        device.nodes = available_nodes + [
+                            str(node_counter + j)
+                            for j in range(4 - len(available_nodes))
+                        ]
+                        node_counter += 4 - len(available_nodes)
 
             # Add any new nodes to the available pool and graph
             for node in device.nodes:
@@ -841,7 +906,7 @@ class RandomNetlistGenerator:
             number = (index - 1) // 26 + 1
             return f"{number}{letter}"
         else:  # RANDOM
-            return ''.join(random.choices(string.ascii_letters + string.digits, k=3))
+            return "".join(random.choices(string.ascii_letters + string.digits, k=3))
 
     def _generate_header(self) -> str:
         """Generate netlist header.
@@ -871,7 +936,9 @@ class RandomNetlistGenerator:
         lines: list[str] = []
 
         for device in devices:
-            line = device.get_spice_line(self.config.writing_style, self.config.line_format)
+            line = device.get_spice_line(
+                self.config.writing_style, self.config.line_format
+            )
 
             if self.config.include_comments:
                 comment = f" ; {device.device_type.value} device"
@@ -894,7 +961,9 @@ class RandomNetlistGenerator:
 
         # Check if we have any devices that need models
         has_diodes = any(dt == DeviceType.DIODE for dt in self.config.device_types)
-        has_bjt = any(dt == DeviceType.BJT_TRANSISTOR for dt in self.config.device_types)
+        has_bjt = any(
+            dt == DeviceType.BJT_TRANSISTOR for dt in self.config.device_types
+        )
         has_mosfet = any(dt == DeviceType.MOSFET for dt in self.config.device_types)
 
         if has_diodes or has_bjt or has_mosfet:
@@ -902,18 +971,32 @@ class RandomNetlistGenerator:
 
             if has_diodes:
                 # Standard diode model (1N4148)
-                models.append(".MODEL 1N4148 D (IS=2.52E-9 RS=0.568 N=1.752 CJO=4E-12 M=0.4 TT=20E-9)")
+                models.append(
+                    ".MODEL 1N4148 D (IS=2.52E-9 RS=0.568 N=1.752 CJO=4E-12 M=0.4 TT=20E-9)"
+                )
 
             if has_bjt:
                 # Standard BJT models (2N2222 NPN, 2N2907 PNP)
                 models.append(".MODEL 2N2222 NPN (IS=1E-14 BF=200 NF=0.99 VAF=100")
-                models.append("+            IKF=0.3 ISE=1E-13 NE=1.5 BR=3 NR=0.99 VAR=25")
-                models.append("+            IKR=0.3 ISC=1E-13 NC=1.5 RB=10 IRB=0.1 RBM=5")
-                models.append("+            RE=0.4 RC=0.3 CJE=4E-12 TF=0.6E-9 CJC=1E-12 TR=1E-8)")
+                models.append(
+                    "+            IKF=0.3 ISE=1E-13 NE=1.5 BR=3 NR=0.99 VAR=25"
+                )
+                models.append(
+                    "+            IKR=0.3 ISC=1E-13 NC=1.5 RB=10 IRB=0.1 RBM=5"
+                )
+                models.append(
+                    "+            RE=0.4 RC=0.3 CJE=4E-12 TF=0.6E-9 CJC=1E-12 TR=1E-8)"
+                )
                 models.append(".MODEL 2N2907 PNP (IS=1E-14 BF=200 NF=0.99 VAF=100")
-                models.append("+            IKF=0.3 ISE=1E-13 NE=1.5 BR=3 NR=0.99 VAR=25")
-                models.append("+            IKR=0.3 ISC=1E-13 NC=1.5 RB=10 IRB=0.1 RBM=5")
-                models.append("+            RE=0.4 RC=0.3 CJE=4E-12 TF=0.6E-9 CJC=1E-12 TR=1E-8)")
+                models.append(
+                    "+            IKF=0.3 ISE=1E-13 NE=1.5 BR=3 NR=0.99 VAR=25"
+                )
+                models.append(
+                    "+            IKR=0.3 ISC=1E-13 NC=1.5 RB=10 IRB=0.1 RBM=5"
+                )
+                models.append(
+                    "+            RE=0.4 RC=0.3 CJE=4E-12 TF=0.6E-9 CJC=1E-12 TR=1E-8)"
+                )
 
             if has_mosfet:
                 # Standard MOSFET models (NMOS and PMOS)
@@ -932,16 +1015,16 @@ class RandomNetlistGenerator:
         """
         analysis_commands = []
 
-        if self.config.analysis_type in ['op', 'dc_tran']:
+        if self.config.analysis_type in ["op", "dc_tran"]:
             analysis_commands.append(".OP")
 
-        if self.config.analysis_type == 'ac':
+        if self.config.analysis_type == "ac":
             analysis_commands.append(".AC DEC 10 1 1MEG")
 
-        if self.config.analysis_type in ['tran', 'dc_tran']:
+        if self.config.analysis_type in ["tran", "dc_tran"]:
             analysis_commands.append(".TRAN 1u 10m")
 
-        if self.config.analysis_type == 'dc':
+        if self.config.analysis_type == "dc":
             analysis_commands.append(".DC V1 0 10 0.1")
 
         return analysis_commands

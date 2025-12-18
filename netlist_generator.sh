@@ -262,6 +262,11 @@ check_system() {
 lint_code() {
     print_info "Running code linting..."
 
+    # Ensure PYTHON_CMD is set
+    if [[ -z "$PYTHON_CMD" ]]; then
+        check_python > /dev/null 2>&1
+    fi
+
     if $PYTHON_CMD -c "import ruff" &> /dev/null; then
         if $PYTHON_CMD -m ruff check src/ tests/; then
             print_success "Linting passed"
@@ -279,6 +284,11 @@ lint_code() {
 format_code() {
     print_info "Formatting code..."
 
+    # Ensure PYTHON_CMD is set
+    if [[ -z "$PYTHON_CMD" ]]; then
+        check_python > /dev/null 2>&1
+    fi
+
     if $PYTHON_CMD -c "import ruff" &> /dev/null; then
         if $PYTHON_CMD -m ruff format src/ tests/; then
             print_success "Code formatted successfully"
@@ -295,6 +305,11 @@ format_code() {
 # Type check
 type_check() {
     print_info "Running type checking..."
+
+    # Ensure PYTHON_CMD is set
+    if [[ -z "$PYTHON_CMD" ]]; then
+        check_python > /dev/null 2>&1
+    fi
 
     if $PYTHON_CMD -c "import mypy" &> /dev/null; then
         if $PYTHON_CMD -m mypy src/; then

@@ -39,5 +39,5 @@ __all__ = [
     "CurrentSource",
     "Diode",
     "BJTTransistor",
-    "MOSFET"
+    "MOSFET",
 ]

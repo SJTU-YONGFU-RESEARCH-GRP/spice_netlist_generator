@@ -1,16 +1,16 @@
 """Tests for main CLI module."""
 
-import pytest
 from pathlib import Path
-from typing import List
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock, patch
+
+import pytest
 
 from spice_netlist_generator.main import (
-    parse_device_types,
-    ensure_sources_for_ngspice,
-    select_random_device_types,
     check_ngspice_available,
+    ensure_sources_for_ngspice,
+    parse_device_types,
     run_ngspice_simulation,
+    select_random_device_types,
 )
 from spice_netlist_generator.netlist_generator.generator import DeviceType
 
@@ -212,7 +212,7 @@ class TestRunNgspiceSimulation:
     )
     @patch("subprocess.Popen")
     def test_run_ngspice_simulation_analysis_types(
-        self, mock_popen: MagicMock, analysis_type: str, expected_commands: List[str]
+        self, mock_popen: MagicMock, analysis_type: str, expected_commands: list[str]
     ) -> None:
         """Test different analysis types send correct commands."""
         mock_process = MagicMock()

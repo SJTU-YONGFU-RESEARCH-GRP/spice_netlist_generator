@@ -1,12 +1,12 @@
 """Pytest configuration and fixtures."""
 
-import pytest
 from pathlib import Path
-from typing import Generator
+
+import pytest
 
 from spice_netlist_generator.netlist_generator.generator import (
-    NetlistConfig,
     DeviceType,
+    NetlistConfig,
     RandomNetlistGenerator,
 )
 

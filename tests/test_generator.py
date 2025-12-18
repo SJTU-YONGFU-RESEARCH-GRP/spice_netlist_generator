@@ -1,25 +1,23 @@
 """Tests for netlist generator module."""
 
+
 import pytest
-from typing import List, Set
-from dataclasses import dataclass
 
 from spice_netlist_generator.netlist_generator.generator import (
+    MOSFET,
+    BJTTransistor,
+    Capacitor,
+    CurrentSource,
     DeviceType,
-    NamingConvention,
+    Diode,
+    Inductor,
     LineFormat,
-    WritingStyle,
+    NamingConvention,
     NetlistConfig,
     RandomNetlistGenerator,
-    Device,
     Resistor,
-    Capacitor,
-    Inductor,
     VoltageSource,
-    CurrentSource,
-    Diode,
-    BJTTransistor,
-    MOSFET,
+    WritingStyle,
 )
 
 
