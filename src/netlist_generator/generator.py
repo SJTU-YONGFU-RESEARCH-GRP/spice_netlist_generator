@@ -5,12 +5,11 @@ circuits using various electronic components with configurable formatting styles
 """
 
 import enum
+import logging
 import random
 import string
-from typing import Dict, List, Optional, Any, Set, Tuple
-from dataclasses import dataclass
 from abc import ABC, abstractmethod
-import logging
+from dataclasses import dataclass
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -68,7 +67,7 @@ class WritingStyle(enum.Enum):
 class NetlistConfig:
     """Configuration for random netlist generation."""
 
-    device_types: List[DeviceType]
+    device_types: list[DeviceType]
     """List of device types to include in the netlist."""
 
     num_devices: int
@@ -92,7 +91,7 @@ class NetlistConfig:
     analysis_type: str = "dc_tran"
     """Type of analysis to include in netlist."""
 
-    seed: Optional[int] = None
+    seed: int | None = None
     """Random seed for reproducible generation."""
 
 
@@ -108,7 +107,7 @@ class Device(ABC):
         """
         self.device_type = device_type
         self.name = name
-        self.nodes: List[str] = []
+        self.nodes: list[str] = []
 
     @abstractmethod
     def get_spice_line(self, style: WritingStyle, format_type: LineFormat) -> str:
@@ -132,7 +131,7 @@ class Device(ABC):
         """
         pass
 
-    def assign_nodes(self, available_nodes: List[str]) -> None:
+    def assign_nodes(self, available_nodes: list[str]) -> None:
         """Assign nodes to this device.
 
         Args:
@@ -466,8 +465,8 @@ class CircuitGraph:
 
     def __init__(self) -> None:
         """Initialize circuit graph."""
-        self.nodes: Set[str] = set()
-        self.edges: List[Tuple[str, str]] = []
+        self.nodes: set[str] = set()
+        self.edges: list[tuple[str, str]] = []
 
     def add_device(self, device: Device) -> None:
         """Add a device to the graph.
@@ -497,7 +496,7 @@ class CircuitGraph:
             return False
 
         # DFS from ground node
-        visited: Set[str] = set()
+        visited: set[str] = set()
 
         def dfs(node: str) -> None:
             visited.add(node)
@@ -510,7 +509,7 @@ class CircuitGraph:
         dfs(ground_node)
         return len(visited) == len(self.nodes)
 
-    def ensure_connectivity(self, devices: List[Device]) -> None:
+    def ensure_connectivity(self, devices: list[Device]) -> None:
         """Ensure the circuit is fully connected by connecting all devices to ground.
 
         This method ensures that every device in the circuit is reachable from
@@ -526,7 +525,7 @@ class CircuitGraph:
             self.nodes.add(ground_node)
 
         # Collect all nodes that are reachable from ground
-        reachable_nodes: Set[str] = set()
+        reachable_nodes: set[str] = set()
 
         def mark_reachable(node: str) -> None:
             if node in reachable_nodes:
@@ -563,7 +562,7 @@ class CircuitGraph:
                 print(f"[INFO] Connected floating device {device.name} (node {connect_node}) to ground")
 
         # Final verification
-        final_reachable: Set[str] = set()
+        final_reachable: set[str] = set()
         mark_reachable(ground_node)
 
         if len(final_reachable) < len(self.nodes):
@@ -587,7 +586,7 @@ class CircuitGraph:
         if start_node == ground_node:
             return True
 
-        visited: Set[str] = set()
+        visited: set[str] = set()
 
         def dfs(node: str) -> bool:
             if node == ground_node:
@@ -665,7 +664,7 @@ class RandomNetlistGenerator:
 
         return "\n".join(netlist_parts)
 
-    def _generate_devices(self) -> List[Device]:
+    def _generate_devices(self) -> list[Device]:
         """Generate random devices with proper connectivity and guaranteed sources.
 
         For ngspice compatibility, ensures at least one source is present and
@@ -674,7 +673,7 @@ class RandomNetlistGenerator:
         Returns:
             List of generated devices.
         """
-        devices: List[Device] = []
+        devices: list[Device] = []
         available_nodes = ["0"]  # Start with ground node
         node_counter = 1
 
@@ -860,7 +859,7 @@ class RandomNetlistGenerator:
 
         return header
 
-    def _generate_device_lines(self, devices: List[Device]) -> List[str]:
+    def _generate_device_lines(self, devices: list[Device]) -> list[str]:
         """Generate device lines.
 
         Args:
@@ -869,7 +868,7 @@ class RandomNetlistGenerator:
         Returns:
             List of SPICE lines for devices.
         """
-        lines: List[str] = []
+        lines: list[str] = []
 
         for device in devices:
             line = device.get_spice_line(self.config.writing_style, self.config.line_format)
@@ -885,7 +884,7 @@ class RandomNetlistGenerator:
 
         return lines
 
-    def _generate_models(self) -> List[str]:
+    def _generate_models(self) -> list[str]:
         """Generate model definitions for ngspice compatibility.
 
         Returns:
@@ -925,7 +924,7 @@ class RandomNetlistGenerator:
 
         return models
 
-    def _generate_analysis(self) -> List[str]:
+    def _generate_analysis(self) -> list[str]:
         """Generate analysis commands based on analysis type.
 
         Returns:

@@ -1,5 +1,14 @@
 # Random SPICE Netlist Generator
 
+[![Python Version](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
+[![License: CC BY 4.0](https://img.shields.io/badge/License-CC%20BY%204.0-lightgrey.svg)](https://creativecommons.org/licenses/by/4.0/)
+[![CI](https://github.com/SJTU-YONGFU-RESEARCH-GRP/spice_netlist_generator/actions/workflows/tests.yml/badge.svg)](https://github.com/SJTU-YONGFU-RESEARCH-GRP/spice_netlist_generator/actions/workflows/tests.yml)
+[![Code Quality](https://github.com/SJTU-YONGFU-RESEARCH-GRP/spice_netlist_generator/actions/workflows/code-quality.yml/badge.svg)](https://github.com/SJTU-YONGFU-RESEARCH-GRP/spice_netlist_generator/actions/workflows/code-quality.yml)
+[![Security](https://github.com/SJTU-YONGFU-RESEARCH-GRP/spice_netlist_generator/actions/workflows/security.yml/badge.svg)](https://github.com/SJTU-YONGFU-RESEARCH-GRP/spice_netlist_generator/actions/workflows/security.yml)
+[![codecov](https://codecov.io/gh/SJTU-YONGFU-RESEARCH-GRP/spice_netlist_generator/branch/main/graph/badge.svg)](https://codecov.io/gh/SJTU-YONGFU-RESEARCH-GRP/spice_netlist_generator)
+[![Code Style: Ruff](https://img.shields.io/badge/code%20style-ruff-000000.svg)](https://github.com/charliermarsh/ruff)
+[![Type Checking: Mypy](https://img.shields.io/badge/type%20checking-mypy-blue.svg)](https://mypy-lang.org/)
+
 A Python CLI tool for generating random SPICE (Simulation Program with Integrated Circuits Emphasis) netlists with configurable device types, connectivity guarantees, and ngspice simulation integration.
 
 ## Features
@@ -25,11 +34,19 @@ cd spice_netlist_generator
 
 # Install in development mode
 pip install -e .
+
+# For development with all optional dependencies
+pip install -e ".[dev]"
 ```
 
 **Requirements:**
 - Python 3.10+
 - ngspice (optional, for simulation features)
+
+**Development Requirements:**
+- pytest (testing)
+- ruff (linting and formatting)
+- mypy (type checking)
 
 ## Quick Start
 
@@ -358,9 +375,60 @@ ruff format src/
 # Check code quality and style
 ruff check src/
 
-# Type checking (if mypy configuration exists)
+# Type checking
 mypy src/
+
+# Run tests with coverage
+pytest --cov=src --cov-report=html
 ```
+
+### CI/CD
+
+The project uses GitHub Actions for comprehensive continuous integration:
+
+#### **Workflows**
+- **Tests** (`tests.yml`): Multi-version testing (3.10, 3.11, 3.12) with coverage
+- **Code Quality** (`code-quality.yml`): Linting, formatting, type checking, and pre-commit hooks
+- **Security** (`security.yml`): Weekly security scanning with Bandit and Safety
+- **Release** (`release.yml`): Automated PyPI publishing on version tags
+
+#### **Quality Gates**
+- **Linting**: Ruff for code style and quality
+- **Formatting**: Automated code formatting checks
+- **Type Checking**: MyPy for static type analysis
+- **Testing**: Pytest with 80%+ coverage requirement
+- **Security**: Bandit security linting and dependency vulnerability checks
+- **Import Checks**: Verification that all imports work correctly
+
+#### **Local Development**
+```bash
+# Install development dependencies
+pip install -e ".[dev]"
+
+# Run pre-commit hooks locally
+pre-commit install
+pre-commit run --all-files
+
+# Run the full CI pipeline locally
+./netlist_generator.sh test
+
+# Run all quality checks
+./netlist_generator.sh quality
+
+# Or run individual components
+./netlist_generator.sh lint      # Code linting
+./netlist_generator.sh format    # Code formatting
+./netlist_generator.sh typecheck # Type checking
+pytest tests/                    # Run tests
+ruff check src/                  # Manual linting
+mypy src/                        # Manual type checking
+bandit -r src/
+```
+
+#### **Automated Maintenance**
+- **Dependabot**: Weekly dependency updates for pip and GitHub Actions
+- **Security Scanning**: Weekly vulnerability checks
+- **Code Coverage**: Automated reporting to Codecov
 
 ### Running the Generator
 ```bash
@@ -375,10 +443,27 @@ python src/main.py [options]
 
 1. Fork the repository: https://github.com/SJTU-YONGFU-RESEARCH-GRP/spice_netlist_generator
 2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Add tests for new functionality
-4. Ensure all tests pass (`pytest`)
-5. Format code (`ruff format src/`)
-6. Submit a pull request
+3. Set up development environment:
+   ```bash
+   pip install -e ".[dev]"
+   pre-commit install
+   ```
+4. Add tests for new functionality
+5. Run quality checks:
+   ```bash
+   pre-commit run --all-files
+   pytest tests/
+   ```
+6. Ensure all CI checks pass
+7. Submit a pull request
+
+### **Development Requirements**
+- All code must pass CI checks (linting, tests, type checking)
+- Maintain 80%+ test coverage
+- Follow the coding standards in `CONSTRAINTS_PY.md`
+- Add type annotations for all new functions
+- Include comprehensive docstrings
+- Update documentation for API changes
 
 ## License
 

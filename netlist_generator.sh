@@ -34,14 +34,22 @@ print_error() {
 
 # Check if Python 3 is available
 check_python() {
-    if ! command -v python3 &> /dev/null; then
+    # Try python3 first, then python
+    if command -v python3 &> /dev/null; then
+        PYTHON_CMD="python3"
+    elif command -v python &> /dev/null; then
+        PYTHON_CMD="python"
+    else
         print_error "Python 3 is not installed or not in PATH"
         exit 1
     fi
 
+    # Export for use in other functions
+    export PYTHON_CMD
+
     # Check Python version
-    PYTHON_VERSION=$(python3 -c 'import sys; print(".".join(map(str, sys.version_info[:2])))')
-    if python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)'; then
+    PYTHON_VERSION=$($PYTHON_CMD -c 'import sys; print(".".join(map(str, sys.version_info[:2])))')
+    if $PYTHON_CMD -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)'; then
         print_success "Python $PYTHON_VERSION detected"
     else
         print_warning "Python $PYTHON_VERSION detected. Python 3.10+ recommended"
@@ -50,17 +58,16 @@ check_python() {
 
 # Check if required files exist
 check_files() {
-    if [[ ! -f "src/main.py" ]]; then
-        print_error "src/main.py not found"
-        exit 1
-    fi
+    local required_files=("src/main.py" "src/netlist_generator/generator.py" "src/netlist_generator/__init__.py" "src/__init__.py")
 
-    if [[ ! -f "src/netlist_generator/generator.py" ]]; then
-        print_error "src/netlist_generator/generator.py not found"
-        exit 1
-    fi
+    for file in "${required_files[@]}"; do
+        if [[ ! -f "$file" ]]; then
+            print_error "Required file not found: $file"
+            exit 1
+        fi
+    done
 
-    print_success "Required files found"
+    print_success "All required files found"
 }
 
 # Install dependencies if needed
@@ -71,11 +78,34 @@ install_dependencies() {
     fi
 
     if command -v pip &> /dev/null; then
-        print_info "Installing/updating dependencies..."
-        pip install -e . &> /dev/null
-        print_success "Dependencies installed"
+        print_info "Checking/installing dependencies..."
+
+        # Check if package is already installed
+        if pip show spice-netlist-generator &> /dev/null; then
+            print_info "Package already installed"
+        else
+            if pip install -e . &> /dev/null; then
+                print_success "Dependencies installed successfully"
+            else
+                print_error "Failed to install dependencies"
+                exit 1
+            fi
+        fi
+    elif command -v pip3 &> /dev/null; then
+        print_info "Checking/installing dependencies with pip3..."
+
+        if pip3 show spice-netlist-generator &> /dev/null; then
+            print_info "Package already installed"
+        else
+            if pip3 install -e . &> /dev/null; then
+                print_success "Dependencies installed successfully"
+            else
+                print_error "Failed to install dependencies"
+                exit 1
+            fi
+        fi
     else
-        print_warning "pip not found, assuming dependencies are installed"
+        print_warning "Neither pip nor pip3 found, assuming dependencies are installed"
     fi
 }
 
@@ -91,6 +121,13 @@ COMMANDS:
     generate    Generate a random netlist (default if no command given)
     help        Show this help message
     examples    Show usage examples
+    test        Run the test suite
+    install     Install dependencies only
+    check       Check system requirements
+    lint        Run code linting
+    format      Format code with ruff
+    typecheck   Run type checking with mypy
+    quality     Run all quality checks (lint + format + typecheck)
 
 OPTIONS:
     -t, --num-types NUM       Number of random device types (1-8)
@@ -155,6 +192,149 @@ Random SPICE Netlist Generator - Examples
 EOF
 }
 
+# Run tests
+run_tests() {
+    print_info "Running test suite..."
+
+    if command -v pytest &> /dev/null; then
+        if pytest tests/ -v; then
+            print_success "All tests passed"
+        else
+            print_error "Some tests failed"
+            return 1
+        fi
+    else
+        print_error "pytest not found. Install with: pip install pytest"
+        return 1
+    fi
+}
+
+# Install dependencies only
+install_only() {
+    print_info "Installing dependencies only..."
+    check_python
+    check_files
+    install_dependencies
+    print_success "Installation completed"
+}
+
+# Check system requirements
+check_system() {
+    print_info "Checking system requirements..."
+
+    check_python
+    check_files
+
+    # Check for optional dependencies
+    local missing_deps=()
+
+    if ! $PYTHON_CMD -c "import pytest" &> /dev/null; then
+        missing_deps+=("pytest (for testing)")
+    fi
+
+    if ! $PYTHON_CMD -c "import ruff" &> /dev/null; then
+        missing_deps+=("ruff (for linting)")
+    fi
+
+    if ! $PYTHON_CMD -c "import mypy" &> /dev/null; then
+        missing_deps+=("mypy (for type checking)")
+    fi
+
+    if ! command -v ngspice &> /dev/null; then
+        missing_deps+=("ngspice (for simulation)")
+    fi
+
+    if [[ ${#missing_deps[@]} -gt 0 ]]; then
+        print_warning "Optional dependencies not found:"
+        for dep in "${missing_deps[@]}"; do
+            echo "  - $dep"
+        done
+        echo
+        print_info "Install optional dependencies with: pip install -e \".[dev]\""
+    else
+        print_success "All optional dependencies found"
+    fi
+
+    print_success "System check completed"
+}
+
+# Lint code
+lint_code() {
+    print_info "Running code linting..."
+
+    if $PYTHON_CMD -c "import ruff" &> /dev/null; then
+        if $PYTHON_CMD -m ruff check src/ tests/; then
+            print_success "Linting passed"
+        else
+            print_error "Linting failed"
+            return 1
+        fi
+    else
+        print_error "ruff not found. Install with: pip install ruff"
+        return 1
+    fi
+}
+
+# Format code
+format_code() {
+    print_info "Formatting code..."
+
+    if $PYTHON_CMD -c "import ruff" &> /dev/null; then
+        if $PYTHON_CMD -m ruff format src/ tests/; then
+            print_success "Code formatted successfully"
+        else
+            print_error "Code formatting failed"
+            return 1
+        fi
+    else
+        print_error "ruff not found. Install with: pip install ruff"
+        return 1
+    fi
+}
+
+# Type check
+type_check() {
+    print_info "Running type checking..."
+
+    if $PYTHON_CMD -c "import mypy" &> /dev/null; then
+        if $PYTHON_CMD -m mypy src/; then
+            print_success "Type checking passed"
+        else
+            print_error "Type checking failed"
+            return 1
+        fi
+    else
+        print_error "mypy not found. Install with: pip install mypy"
+        return 1
+    fi
+}
+
+# Run all quality checks
+run_quality_checks() {
+    print_info "Running all quality checks..."
+
+    local failed=0
+
+    if ! lint_code; then
+        failed=1
+    fi
+
+    if ! format_code; then
+        failed=1
+    fi
+
+    if ! type_check; then
+        failed=1
+    fi
+
+    if [ $failed -eq 0 ]; then
+        print_success "All quality checks passed"
+    else
+        print_error "Some quality checks failed"
+        return 1
+    fi
+}
+
 # Main execution
 main() {
     # Parse command - if first arg starts with -, it's an option, so default to generate
@@ -173,6 +353,34 @@ main() {
         examples)
             show_examples
             exit 0
+            ;;
+        test)
+            run_tests
+            exit $?
+            ;;
+        install)
+            install_only
+            exit $?
+            ;;
+        check)
+            check_system
+            exit $?
+            ;;
+        lint)
+            lint_code
+            exit $?
+            ;;
+        format)
+            format_code
+            exit $?
+            ;;
+        typecheck)
+            type_check
+            exit $?
+            ;;
+        quality)
+            run_quality_checks
+            exit $?
             ;;
         generate|"")
             # Continue with generation
@@ -196,7 +404,7 @@ main() {
     # Run the generator
     print_info "Starting netlist generation..."
 
-    if python3 src/main.py "$@"; then
+    if $PYTHON_CMD src/main.py "$@"; then
         print_success "Netlist generation completed successfully"
     else
         print_error "Netlist generation failed"
