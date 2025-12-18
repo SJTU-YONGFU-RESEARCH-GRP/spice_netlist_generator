@@ -12,9 +12,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-# Add src to path for imports
-sys.path.insert(0, str(Path(__file__).parent))
-
 from netlist_generator.generator import (
     DeviceType,
     LineFormat,
@@ -23,6 +20,9 @@ from netlist_generator.generator import (
     RandomNetlistGenerator,
     WritingStyle,
 )
+
+# Add src to path for imports (after all imports)
+sys.path.insert(0, str(Path(__file__).parent))
 
 
 def setup_logging(verbose: bool = False) -> None:
