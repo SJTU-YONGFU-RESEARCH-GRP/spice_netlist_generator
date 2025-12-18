@@ -361,7 +361,6 @@ class TestDeviceClasses:
         with pytest.raises(ValueError, match="Diode D1 requires 2 nodes, got 1"):
             diode.get_spice_line(WritingStyle.STANDARD, LineFormat.SINGLE_LINE)
 
-
     def test_bjt_insufficient_nodes_error(self) -> None:
         """Test BJT validation with insufficient nodes."""
         bjt = BJTTransistor("Q1", "2N3904")
@@ -1144,7 +1143,9 @@ class TestCircuitGraph:
         voltage_source = VoltageSource("V1")
         voltage_source.assign_nodes(["IN", "GND"])
         voltage_source.value = "5V"
-        line = voltage_source.get_spice_line(WritingStyle.STANDARD, LineFormat.TRADITIONAL)
+        line = voltage_source.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.TRADITIONAL
+        )
         assert line.startswith("     ")
         assert "VV1 IN GND 5V" in line
 
@@ -1153,7 +1154,9 @@ class TestCircuitGraph:
         current_source = CurrentSource("I1")
         current_source.assign_nodes(["POS", "NEG"])
         current_source.value = "1mA"
-        line = current_source.get_spice_line(WritingStyle.STANDARD, LineFormat.TRADITIONAL)
+        line = current_source.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.TRADITIONAL
+        )
         assert line.startswith("     ")
         assert "II1 POS NEG 1mA" in line
 
@@ -1163,12 +1166,16 @@ class TestCircuitGraph:
         diode.assign_nodes(["1", "2"])
 
         # MULTI_LINE_PLUS should return single line for diodes
-        line_plus = diode.get_spice_line(WritingStyle.STANDARD, LineFormat.MULTI_LINE_PLUS)
+        line_plus = diode.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.MULTI_LINE_PLUS
+        )
         assert "DD1 1 2 1N4148" in line_plus
         assert "\n" not in line_plus
 
         # MULTI_LINE_BACKSLASH should return single line for diodes
-        line_backslash = diode.get_spice_line(WritingStyle.STANDARD, LineFormat.MULTI_LINE_BACKSLASH)
+        line_backslash = diode.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.MULTI_LINE_BACKSLASH
+        )
         assert "DD1 1 2 1N4148" in line_backslash
         assert "\\" not in line_backslash
 
@@ -1186,12 +1193,16 @@ class TestCircuitGraph:
         bjt.assign_nodes(["B", "C", "E"])
 
         # MULTI_LINE_PLUS should return single line for BJTs
-        line_plus = bjt.get_spice_line(WritingStyle.STANDARD, LineFormat.MULTI_LINE_PLUS)
+        line_plus = bjt.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.MULTI_LINE_PLUS
+        )
         assert "QQ1 B C E 2N2222" in line_plus
         assert "\n" not in line_plus
 
         # MULTI_LINE_BACKSLASH should return single line for BJTs
-        line_backslash = bjt.get_spice_line(WritingStyle.STANDARD, LineFormat.MULTI_LINE_BACKSLASH)
+        line_backslash = bjt.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.MULTI_LINE_BACKSLASH
+        )
         assert "QQ1 B C E 2N2222" in line_backslash
         assert "\\" not in line_backslash
 
@@ -1216,7 +1227,9 @@ class TestCircuitGraph:
         mosfet.nrd = 0.1
         mosfet.nrs = 0.1
 
-        line = mosfet.get_spice_line(WritingStyle.STANDARD, LineFormat.MULTI_LINE_BACKSLASH)
+        line = mosfet.get_spice_line(
+            WritingStyle.STANDARD, LineFormat.MULTI_LINE_BACKSLASH
+        )
         # Should contain the MOSFET line and possibly be split
         assert "MM1 D G S B NMOS" in line
 
