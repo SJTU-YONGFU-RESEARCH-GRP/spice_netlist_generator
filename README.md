@@ -144,7 +144,7 @@ python src/main.py -t 3 -n 10
 python src/main.py -d r,c,v -n 10 -o circuit.cir
 
 # Use the shell script wrapper (Linux/macOS/Windows WSL)
-./run_netlist_generator.sh -t 4 -n 15 --run-ngspice
+./netlist_generator.sh -t 4 -n 15 --run-ngspice
 ```
 
 ### Advanced Options
@@ -316,7 +316,7 @@ spice_netlist_generator/
 │       └── generator.py     # Core generator logic
 ├── docs/
 │   └── CONSTRAINTS_PY.md    # Python development constraints
-├── run_netlist_generator.sh # Shell script wrapper
+├── netlist_generator.sh     # Shell script wrapper
 ├── netlist.cir             # Example generated netlist
 └── README.md
 ```
@@ -368,7 +368,7 @@ mypy src/
 python src/main.py [options]
 
 # Using the shell script
-./run_netlist_generator.sh [options]
+./netlist_generator.sh [options]
 ```
 
 ## Contributing
