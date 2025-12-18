@@ -1,9 +1,8 @@
 """Tests for netlist generator module."""
 
-
 import pytest
 
-from spice_netlist_generator.netlist_generator.generator import (
+from netlist_generator.generator import (
     MOSFET,
     BJTTransistor,
     Capacitor,
@@ -125,76 +124,80 @@ class TestDeviceClasses:
 
     def test_resistor_creation(self) -> None:
         """Test Resistor device creation."""
-        resistor = Resistor("R1", 0, 1, "1k")
+        resistor = Resistor("R1")
+        resistor.assign_nodes(["0", "1"])
+        resistor.value = "1k"
         assert resistor.name == "R1"
-        assert resistor.node1 == 0
-        assert resistor.node2 == 1
+        assert resistor.nodes == ["0", "1"]
         assert resistor.value == "1k"
         assert resistor.device_type == DeviceType.RESISTOR
 
     def test_capacitor_creation(self) -> None:
         """Test Capacitor device creation."""
-        capacitor = Capacitor("C1", 1, 2, "1u")
+        capacitor = Capacitor("C1")
+        capacitor.assign_nodes(["1", "2"])
+        capacitor.value = "1u"
         assert capacitor.name == "C1"
-        assert capacitor.node1 == 1
-        assert capacitor.node2 == 2
+        assert capacitor.nodes == ["1", "2"]
         assert capacitor.value == "1u"
         assert capacitor.device_type == DeviceType.CAPACITOR
 
     def test_inductor_creation(self) -> None:
         """Test Inductor device creation."""
-        inductor = Inductor("L1", 2, 3, "1m")
+        inductor = Inductor("L1")
+        inductor.assign_nodes(["2", "3"])
+        inductor.value = "1m"
         assert inductor.name == "L1"
-        assert inductor.node1 == 2
-        assert inductor.node2 == 3
+        assert inductor.nodes == ["2", "3"]
         assert inductor.value == "1m"
         assert inductor.device_type == DeviceType.INDUCTOR
 
     def test_voltage_source_creation(self) -> None:
         """Test VoltageSource device creation."""
-        vsource = VoltageSource("V1", 0, 1, "DC 5")
+        vsource = VoltageSource("V1")
+        vsource.assign_nodes(["0", "1"])
+        vsource.value = "DC 5"
         assert vsource.name == "V1"
-        assert vsource.node1 == 0
-        assert vsource.node2 == 1
+        assert vsource.nodes == ["0", "1"]
         assert vsource.value == "DC 5"
         assert vsource.device_type == DeviceType.VOLTAGE_SOURCE
 
     def test_current_source_creation(self) -> None:
         """Test CurrentSource device creation."""
-        isource = CurrentSource("I1", 1, 0, "1mA")
+        isource = CurrentSource("I1")
+        isource.assign_nodes(["1", "0"])
+        isource.value = "1mA"
         assert isource.name == "I1"
-        assert isource.node1 == 1
-        assert isource.node2 == 0
+        assert isource.nodes == ["1", "0"]
         assert isource.value == "1mA"
         assert isource.device_type == DeviceType.CURRENT_SOURCE
 
     def test_diode_creation(self) -> None:
         """Test Diode device creation."""
-        diode = Diode("D1", 1, 2, "1N4148")
+        diode = Diode("D1", "1N4148")
+        diode.assign_nodes(["1", "2"])
         assert diode.name == "D1"
-        assert diode.node1 == 1
-        assert diode.node2 == 2
+        assert diode.nodes == ["1", "2"]
         assert diode.model == "1N4148"
         assert diode.device_type == DeviceType.DIODE
 
     def test_bjt_transistor_creation(self) -> None:
         """Test BJTTransistor device creation."""
-        bjt = BJTTransistor("Q1", 1, 2, 3, "2N2222")
+        bjt = BJTTransistor("Q1", "2N2222")
+        bjt.assign_nodes(["1", "2", "3"])
         assert bjt.name == "Q1"
-        assert bjt.node_c == 1
-        assert bjt.node_b == 2
-        assert bjt.node_e == 3
+        assert bjt.nodes == ["1", "2", "3"]
         assert bjt.model == "2N2222"
         assert bjt.device_type == DeviceType.BJT_TRANSISTOR
 
     def test_mosfet_creation(self) -> None:
         """Test MOSFET device creation."""
-        mosfet = MOSFET("M1", 1, 2, 3, 4, "NMOS", "10u", "5u", "1", "1", "1", "1")
+        mosfet = MOSFET("M1", "NMOS")
+        mosfet.assign_nodes(["1", "2", "3", "4"])
+        mosfet.w = "10u"
+        mosfet.l = "5u"
         assert mosfet.name == "M1"
-        assert mosfet.node_d == 1
-        assert mosfet.node_g == 2
-        assert mosfet.node_s == 3
-        assert mosfet.node_b == 4
+        assert mosfet.nodes == ["1", "2", "3", "4"]
         assert mosfet.model == "NMOS"
         assert mosfet.w == "10u"
         assert mosfet.l == "5u"

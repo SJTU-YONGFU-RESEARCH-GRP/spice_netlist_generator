@@ -196,8 +196,13 @@ EOF
 run_tests() {
     print_info "Running test suite..."
 
-    if command -v pytest &> /dev/null; then
-        if pytest tests/ -v; then
+    # Ensure PYTHON_CMD is set
+    if [[ -z "$PYTHON_CMD" ]]; then
+        check_python > /dev/null 2>&1
+    fi
+
+    if $PYTHON_CMD -c "import pytest" &> /dev/null; then
+        if PYTHONPATH="$(pwd)/src:$PYTHONPATH" $PYTHON_CMD -m pytest tests/ -v; then
             print_success "All tests passed"
         else
             print_error "Some tests failed"

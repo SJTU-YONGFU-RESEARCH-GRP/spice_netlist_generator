@@ -5,14 +5,14 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 
-from spice_netlist_generator.main import (
+from main import (
     check_ngspice_available,
     ensure_sources_for_ngspice,
     parse_device_types,
     run_ngspice_simulation,
     select_random_device_types,
 )
-from spice_netlist_generator.netlist_generator.generator import DeviceType
+from netlist_generator.generator import DeviceType
 
 
 class TestParseDeviceTypes:

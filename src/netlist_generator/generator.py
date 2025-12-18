@@ -343,7 +343,7 @@ class Diode(Device):
 class BJTTransistor(Device):
     """BJT transistor device."""
 
-    def __init__(self, name: str, model: str = None) -> None:
+    def __init__(self, name: str, model: str | None = None) -> None:
         """Initialize BJT transistor."""
         super().__init__(DeviceType.BJT_TRANSISTOR, name)
         # Randomly choose between NPN and PNP models
@@ -381,7 +381,7 @@ class BJTTransistor(Device):
 class MOSFET(Device):
     """MOSFET device with realistic W/L parameters."""
 
-    def __init__(self, name: str, model: str = None) -> None:
+    def __init__(self, name: str, model: str | None = None) -> None:
         """Initialize MOSFET with random W/L parameters."""
         super().__init__(DeviceType.MOSFET, name)
         # Randomly choose between NMOS and PMOS models
@@ -877,11 +877,10 @@ class RandomNetlistGenerator:
                         ]
                         node_counter += 4 - len(available_nodes)
 
-            # Add any new nodes to the available pool and graph
+            # Add any new nodes to the available pool
             for node in device.nodes:
                 if node not in available_nodes:
                     available_nodes.append(node)
-                    self.nodes.add(node)
 
             devices.append(device)
 

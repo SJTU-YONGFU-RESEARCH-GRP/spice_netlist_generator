@@ -4,7 +4,7 @@ from pathlib import Path
 
 import pytest
 
-from spice_netlist_generator.netlist_generator.generator import (
+from netlist_generator.generator import (
     DeviceType,
     NetlistConfig,
     RandomNetlistGenerator,
