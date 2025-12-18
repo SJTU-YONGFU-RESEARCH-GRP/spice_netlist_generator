@@ -39,7 +39,7 @@ jobs:
       run: python src/main.py --help > /dev/null && echo "✓ CLI works"
 
     - name: Run pre-commit hooks
-      uses: pre-commit/action@v3.0.0
+      uses: pre-commit/action@v3.0.1
 
     - name: Check for unused dependencies
       run: |
