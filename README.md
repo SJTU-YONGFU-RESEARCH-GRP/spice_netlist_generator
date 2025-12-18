@@ -61,8 +61,8 @@ python src/main.py -t 3 -n 10
 # Custom device types with voltage source
 python src/main.py -d r,c,v -n 10 -o my_circuit.cir
 
-# Generate and run ngspice simulation
-python src/main.py -d r,c,l,v,i,d,q,m -n 15 --run-ngspice --analysis-type ac
+# Generate and run ngspice simulation (default dc_tran analysis)
+python src/main.py -d r,c,l,v,i,d,q,m -n 15 --run-ngspice
 ```
 
 ## Ngspice Integration
@@ -215,6 +215,55 @@ V1       0        1        DC 5     ; V device
 .END
 ```
 
+## Line Formats
+
+The generator supports 7 different line formatting styles that control how SPICE netlist lines are structured:
+
+### Single Line
+```spice
+Vbrn 0 1 SIN(0 9.0 1524) ; V device
+Lbfo 1 0 2.1m ; L device
+```
+
+### Multi-Line Plus (SPICE Standard)
+```spice
+Vbrn 0 1 SIN(0
++ 9.0 1524)               ; V device
+Lbfo 1 0 2.1m                            ; L device
+```
+
+### Multi-Line Backslash
+```spice
+Vbrn 0 1 SIN(0 \
+  9.0 1524)               ; V device
+Lbfo 1 0 2.1m                            ; L device
+```
+
+### Tabular (Fixed Width)
+```spice
+Vbrn    0 1 SIN(0 9.0 1524) ; V device
+Lbfo    1 0 2.1m           ; L device
+```
+
+### Compact (Minimal Spaces)
+```spice
+Vbrn 0 1 SIN(0 9.0 1524) ; V device
+Lbfo 1 0 2.1m ; L device
+```
+
+### Traditional (SPICE Indentation)
+```spice
+     Vbrn 0 1 SIN(0 9.0 1524) ; V device
+     Lbfo 1 0 2.1m ; L device
+```
+
+### Mixed (Random Single/Multi-Line)
+```spice
+Vbrn 0 1 SIN(0
++ 9.0 1524)               ; V device
+Lbfo 1 0 2.1m                            ; L device
+```
+
 ## Examples
 
 Generate various types of random circuits:
@@ -231,6 +280,14 @@ python src/main.py -d m,v -n 8 --naming alphabetic -o digital.cir
 
 # Reproducible circuit generation
 python src/main.py -d r,c,d,q -n 10 --seed 42 -o reproducible.cir
+
+# Generate with different line formats
+python src/main.py -d r,c,v -n 8 --format tabular -o tabular.cir
+python src/main.py -d r,c,v -n 8 --format compact -o compact.cir
+python src/main.py -d r,c,v -n 8 --format traditional -o traditional.cir
+
+# Generate with mixed analysis (DC sweep + transient)
+python src/main.py -d r,c,l,v -n 12 --run-ngspice
 ```
 
 ## Configuration Options
@@ -240,10 +297,11 @@ The `NetlistConfig` dataclass supports the following options:
 - `device_types`: List of device types to include (required)
 - `num_devices`: Number of devices to generate (required)
 - `naming_convention`: Component naming style - NUMERIC, ALPHABETIC, MIXED, or RANDOM (default: NUMERIC)
-- `line_format`: Line continuation format - SINGLE_LINE, MULTI_LINE_PLUS, or MULTI_LINE_BACKSLASH (default: SINGLE_LINE)
+- `line_format`: Line formatting style - SINGLE_LINE, MULTI_LINE_PLUS, MULTI_LINE_BACKSLASH, TABULAR, COMPACT, TRADITIONAL, MIXED (default: SINGLE_LINE)
 - `writing_style`: Overall formatting style - COMPACT, STANDARD, or VERBOSE (default: STANDARD)
 - `include_comments`: Whether to include explanatory comments (default: True)
 - `include_analysis`: Whether to include analysis commands (.OP, .AC, .TRAN) (default: True)
+- `analysis_type`: Type of analysis commands to include - op, ac, tran, dc, dc_tran (default: dc_tran)
 - `seed`: Random seed for reproducible generation (optional)
 
 ## Project Structure
@@ -324,7 +382,7 @@ python src/main.py [options]
 
 ## License
 
-MIT License - see LICENSE file for details.
+This project is licensed under the Creative Commons Attribution 4.0 International License - see the [LICENSE](LICENSE) file for details.
 
 ## Repository
 
