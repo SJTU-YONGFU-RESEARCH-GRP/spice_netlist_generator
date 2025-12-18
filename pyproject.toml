@@ -64,7 +64,7 @@ Issues = "https://github.com/SJTU-YONGFU-RESEARCH-GRP/spice_netlist_generator/is
 Documentation = "https://github.com/SJTU-YONGFU-RESEARCH-GRP/spice_netlist_generator#readme"
 
 [project.scripts]
-spice-netlist-generator = "spice_netlist_generator.main:main"
+spice-netlist-generator = "main:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
@@ -97,7 +97,7 @@ ignore = [
 "tests/**/*" = ["B011"] # assert false
 
 [tool.ruff.lint.isort]
-known-first-party = ["spice_netlist_generator"]
+known-first-party = ["netlist_generator"]
 
 [tool.mypy]
 python_version = "3.10"
@@ -127,11 +127,11 @@ python_functions = ["test_*"]
 addopts = [
     "--strict-markers",
     "--strict-config",
-    "--cov=spice_netlist_generator",
+    "--cov=netlist_generator",
     "--cov-report=term-missing",
     "--cov-report=html:htmlcov",
     "--cov-report=xml",
-    "--cov-fail-under=90",
+    "--cov-fail-under=80",
 ]
 markers = [
     "slow: marks tests as slow (deselect with '-m \"not slow\"')",

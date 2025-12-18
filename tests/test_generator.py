@@ -361,6 +361,7 @@ class TestDeviceClasses:
         with pytest.raises(ValueError, match="Diode D1 requires 2 nodes, got 1"):
             diode.get_spice_line(WritingStyle.STANDARD, LineFormat.SINGLE_LINE)
 
+
     def test_bjt_insufficient_nodes_error(self) -> None:
         """Test BJT validation with insufficient nodes."""
         bjt = BJTTransistor("Q1", "2N3904")
@@ -1109,6 +1110,140 @@ class TestCircuitGraph:
         bjt.assign_nodes(["B", "C", "E"])
         line = bjt.get_spice_line(WritingStyle.STANDARD, LineFormat.COMPACT)
         assert "QQ1 B C E" in line
+
+    def test_resistor_traditional_format(self) -> None:
+        """Test resistor TRADITIONAL format."""
+        resistor = Resistor("R1")
+        resistor.assign_nodes(["IN", "OUT"])
+        resistor.value = "10k TC1=0.001 TC2=0.0001"
+        line = resistor.get_spice_line(WritingStyle.STANDARD, LineFormat.TRADITIONAL)
+        # TRADITIONAL format adds 5 spaces prefix
+        assert line.startswith("     ")
+        assert "RR1 IN OUT 10k" in line
+
+    def test_capacitor_traditional_format(self) -> None:
+        """Test capacitor TRADITIONAL format."""
+        capacitor = Capacitor("C1")
+        capacitor.assign_nodes(["GND", "SIGNAL"])
+        capacitor.value = "1n IC=0.5"
+        line = capacitor.get_spice_line(WritingStyle.STANDARD, LineFormat.TRADITIONAL)
+        assert line.startswith("     ")
+        assert "CC1 GND SIGNAL 1n" in line
+
+    def test_inductor_traditional_format(self) -> None:
+        """Test inductor TRADITIONAL format."""
+        inductor = Inductor("L1")
+        inductor.assign_nodes(["1", "2"])
+        inductor.value = "10u Rser=0.1"
+        line = inductor.get_spice_line(WritingStyle.STANDARD, LineFormat.TRADITIONAL)
+        assert line.startswith("     ")
+        assert "LL1 1 2 10u" in line
+
+    def test_voltage_source_traditional_format(self) -> None:
+        """Test voltage source TRADITIONAL format."""
+        voltage_source = VoltageSource("V1")
+        voltage_source.assign_nodes(["IN", "GND"])
+        voltage_source.value = "5V"
+        line = voltage_source.get_spice_line(WritingStyle.STANDARD, LineFormat.TRADITIONAL)
+        assert line.startswith("     ")
+        assert "VV1 IN GND 5V" in line
+
+    def test_current_source_traditional_format(self) -> None:
+        """Test current source TRADITIONAL format."""
+        current_source = CurrentSource("I1")
+        current_source.assign_nodes(["POS", "NEG"])
+        current_source.value = "1mA"
+        line = current_source.get_spice_line(WritingStyle.STANDARD, LineFormat.TRADITIONAL)
+        assert line.startswith("     ")
+        assert "II1 POS NEG 1mA" in line
+
+    def test_diode_multi_line_formats(self) -> None:
+        """Test diode MULTI_LINE formats (should return single line)."""
+        diode = Diode("D1", "1N4148")
+        diode.assign_nodes(["1", "2"])
+
+        # MULTI_LINE_PLUS should return single line for diodes
+        line_plus = diode.get_spice_line(WritingStyle.STANDARD, LineFormat.MULTI_LINE_PLUS)
+        assert "DD1 1 2 1N4148" in line_plus
+        assert "\n" not in line_plus
+
+        # MULTI_LINE_BACKSLASH should return single line for diodes
+        line_backslash = diode.get_spice_line(WritingStyle.STANDARD, LineFormat.MULTI_LINE_BACKSLASH)
+        assert "DD1 1 2 1N4148" in line_backslash
+        assert "\\" not in line_backslash
+
+    def test_diode_compact_format(self) -> None:
+        """Test diode COMPACT format removes extra spaces."""
+        diode = Diode("D1", "1N4148")
+        diode.assign_nodes(["1", "2"])
+        line = diode.get_spice_line(WritingStyle.STANDARD, LineFormat.COMPACT)
+        assert "DD1 1 2 1N4148" == line  # Should be exactly this format
+        assert line.count(" ") == 3  # Should have exactly 3 spaces
+
+    def test_bjt_multi_line_formats(self) -> None:
+        """Test BJT MULTI_LINE formats (should return single line)."""
+        bjt = BJTTransistor("Q1", "2N2222")
+        bjt.assign_nodes(["B", "C", "E"])
+
+        # MULTI_LINE_PLUS should return single line for BJTs
+        line_plus = bjt.get_spice_line(WritingStyle.STANDARD, LineFormat.MULTI_LINE_PLUS)
+        assert "QQ1 B C E 2N2222" in line_plus
+        assert "\n" not in line_plus
+
+        # MULTI_LINE_BACKSLASH should return single line for BJTs
+        line_backslash = bjt.get_spice_line(WritingStyle.STANDARD, LineFormat.MULTI_LINE_BACKSLASH)
+        assert "QQ1 B C E 2N2222" in line_backslash
+        assert "\\" not in line_backslash
+
+    def test_bjt_mixed_format(self) -> None:
+        """Test BJT MIXED format (should return single line)."""
+        bjt = BJTTransistor("Q1", "2N2222")
+        bjt.assign_nodes(["B", "C", "E"])
+        line = bjt.get_spice_line(WritingStyle.STANDARD, LineFormat.MIXED)
+        assert "QQ1 B C E 2N2222" in line
+        # MIXED format for BJTs should be single line
+        assert "\n" not in line
+
+    def test_mosfet_multi_line_backslash_complex(self) -> None:
+        """Test MOSFET MULTI_LINE_BACKSLASH with complex parameters."""
+        mosfet = MOSFET("M1", "NMOS")
+        mosfet.assign_nodes(["D", "G", "S", "B"])
+        # Add many parameters to trigger multi-line splitting
+        mosfet.ad = 1.5
+        mosfet.as_ = 2.0
+        mosfet.pd = 5.0
+        mosfet.ps = 4.0
+        mosfet.nrd = 0.1
+        mosfet.nrs = 0.1
+
+        line = mosfet.get_spice_line(WritingStyle.STANDARD, LineFormat.MULTI_LINE_BACKSLASH)
+        # Should contain the MOSFET line and possibly be split
+        assert "MM1 D G S B NMOS" in line
+
+    def test_mosfet_traditional_format(self) -> None:
+        """Test MOSFET TRADITIONAL format."""
+        mosfet = MOSFET("M1", "NMOS")
+        mosfet.assign_nodes(["D", "G", "S", "B"])
+        line = mosfet.get_spice_line(WritingStyle.STANDARD, LineFormat.TRADITIONAL)
+        # TRADITIONAL format should produce a valid MOSFET line
+        assert "MM1 D G S B NMOS" in line
+        assert "L=" in line and "W=" in line
+
+    def test_mosfet_mixed_format_complex(self) -> None:
+        """Test MOSFET MIXED format with complex parameters."""
+        mosfet = MOSFET("M1", "NMOS")
+        mosfet.assign_nodes(["D", "G", "S", "B"])
+        # Add many parameters to potentially trigger multi-line in MIXED format
+        mosfet.ad = 1.5
+        mosfet.as_ = 2.0
+        mosfet.pd = 5.0
+        mosfet.ps = 4.0
+        mosfet.nrd = 0.1
+        mosfet.nrs = 0.1
+
+        line = mosfet.get_spice_line(WritingStyle.STANDARD, LineFormat.MIXED)
+        # MIXED format randomly chooses single or multi-line
+        assert "MM1 D G S B NMOS" in line
 
         # Test MOSFET with TABULAR format (remaining uncovered)
         mosfet = MOSFET("M1", "NMOS")
