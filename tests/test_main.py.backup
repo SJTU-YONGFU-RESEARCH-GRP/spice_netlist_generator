@@ -1,0 +1,414 @@
+"""Tests for main CLI module."""
+
+import logging
+import subprocess
+from pathlib import Path
+from unittest.mock import MagicMock, mock_open, patch
+
+import pytest
+from _pytest.capture import CaptureFixture
+from _pytest.fixtures import FixtureRequest
+from _pytest.logging import LogCaptureFixture
+from _pytest.monkeypatch import MonkeyPatch
+from pytest_mock.plugin import MockerFixture
+
+from main import (
+    check_ngspice_available,
+    ensure_sources_for_ngspice,
+    parse_device_types,
+    run_ngspice_simulation,
+    select_random_device_types,
+    setup_logging,
+    create_parser,
+    main,
+)
+from netlist_generator.generator import DeviceType
+
+
+class TestParseDeviceTypes:
+    """Test device type parsing functionality."""
+
+    def test_parse_single_device_type_short(self) -> None:
+        """Test parsing single device type with short form."""
+        result = parse_device_types("r")
+        assert result == [DeviceType.RESISTOR]
+
+    def test_parse_single_device_type_long(self) -> None:
+        """Test parsing single device type with long form."""
+        result = parse_device_types("resistor")
+        assert result == [DeviceType.RESISTOR]
+
+    def test_parse_multiple_device_types(self) -> None:
+        """Test parsing multiple device types."""
+        result = parse_device_types("r,c,v")
+        expected = [
+            DeviceType.RESISTOR,
+            DeviceType.CAPACITOR,
+            DeviceType.VOLTAGE_SOURCE,
+        ]
+        assert result == expected
+
+    def test_parse_device_types_with_spaces(self) -> None:
+        """Test parsing device types with spaces around commas."""
+        result = parse_device_types("r, c, v")
+        expected = [
+            DeviceType.RESISTOR,
+            DeviceType.CAPACITOR,
+            DeviceType.VOLTAGE_SOURCE,
+        ]
+        assert result == expected
+
+    def test_parse_device_types_removes_duplicates(self) -> None:
+        """Test that duplicate device types are removed."""
+        result = parse_device_types("r,r,c")
+        expected = [DeviceType.RESISTOR, DeviceType.CAPACITOR]
+        assert result == expected
+
+    def test_parse_invalid_device_type(self) -> None:
+        """Test parsing invalid device type raises ValueError."""
+        with pytest.raises(ValueError, match="Unknown device type: invalid"):
+            parse_device_types("invalid")
+
+    def test_parse_case_insensitive(self) -> None:
+        """Test that parsing is case insensitive."""
+        result = parse_device_types("R,C,V")
+        expected = [
+            DeviceType.RESISTOR,
+            DeviceType.CAPACITOR,
+            DeviceType.VOLTAGE_SOURCE,
+        ]
+        assert result == expected
+
+
+class TestEnsureSourcesForNgspice:
+    """Test ngspice source requirement functionality."""
+
+    def test_ensure_sources_already_present(self) -> None:
+        """Test when sources are already present."""
+        device_types = [DeviceType.RESISTOR, DeviceType.VOLTAGE_SOURCE]
+        result = ensure_sources_for_ngspice(device_types)
+        assert result == device_types
+
+    def test_ensure_sources_voltage_added(self) -> None:
+        """Test that voltage source is added when no sources present."""
+        device_types = [DeviceType.RESISTOR, DeviceType.CAPACITOR]
+        result = ensure_sources_for_ngspice(device_types)
+        expected = device_types + [DeviceType.VOLTAGE_SOURCE]
+        assert result == expected
+
+    def test_ensure_sources_current_present(self) -> None:
+        """Test when current source is present."""
+        device_types = [DeviceType.RESISTOR, DeviceType.CURRENT_SOURCE]
+        result = ensure_sources_for_ngspice(device_types)
+        assert result == device_types
+
+
+class TestSelectRandomDeviceTypes:
+    """Test random device type selection functionality."""
+
+    def test_select_random_device_types_count(self) -> None:
+        """Test that correct number of device types are selected."""
+        result = select_random_device_types(3, seed=42)
+        assert len(result) == 3
+        assert all(isinstance(dt, DeviceType) for dt in result)
+
+    def test_select_random_device_types_unique(self) -> None:
+        """Test that selected device types are unique."""
+        result = select_random_device_types(5, seed=42)
+        assert len(set(result)) == 5
+
+    def test_select_random_device_types_reproducible(self) -> None:
+        """Test that results are reproducible with same seed."""
+        result1 = select_random_device_types(3, seed=42)
+        result2 = select_random_device_types(3, seed=42)
+        assert result1 == result2
+
+    def test_select_random_device_types_all_types(self) -> None:
+        """Test selecting all available device types."""
+        all_types = list(DeviceType)
+        result = select_random_device_types(len(all_types), seed=42)
+        assert len(result) == len(all_types)
+        assert set(result) == set(all_types)
+
+
+class TestCheckNgspiceAvailable:
+    """Test ngspice availability checking."""
+
+    @patch("subprocess.run")
+    def test_check_ngspice_available_success(self, mock_run: MagicMock) -> None:
+        """Test successful ngspice detection."""
+        mock_run.return_value.returncode = 0
+        assert check_ngspice_available() is True
+
+    @patch("subprocess.run")
+    def test_check_ngspice_available_failure(self, mock_run: MagicMock) -> None:
+        """Test ngspice not found."""
+        mock_run.side_effect = FileNotFoundError
+        assert check_ngspice_available() is False
+
+    @patch("subprocess.run")
+    def test_check_ngspice_available_timeout(self, mock_run: MagicMock) -> None:
+        """Test ngspice timeout."""
+        from subprocess import TimeoutExpired
+
+        mock_run.side_effect = TimeoutExpired(cmd=["ngspice"], timeout=5)
+        assert check_ngspice_available() is False
+
+
+class TestRunNgspiceSimulation:
+    """Test ngspice simulation execution."""
+
+    @patch("subprocess.Popen")
+    def test_run_ngspice_simulation_success(self, mock_popen: MagicMock) -> None:
+        """Test successful ngspice simulation."""
+        mock_process = MagicMock()
+        mock_process.returncode = 0
+        mock_process.communicate.return_value = ("simulation output", "")
+        mock_popen.return_value = mock_process
+
+        netlist_path = Path("test.cir")
+        result = run_ngspice_simulation(netlist_path, "op")
+
+        assert result is True
+        mock_popen.assert_called_once()
+
+    @patch("subprocess.Popen")
+    def test_run_ngspice_simulation_failure(self, mock_popen: MagicMock) -> None:
+        """Test failed ngspice simulation."""
+        mock_process = MagicMock()
+        mock_process.returncode = 1
+        mock_process.communicate.return_value = ("", "error message")
+        mock_popen.return_value = mock_process
+
+        netlist_path = Path("test.cir")
+        result = run_ngspice_simulation(netlist_path, "op")
+
+        assert result is False
+
+    @patch("subprocess.Popen")
+    def test_run_ngspice_simulation_timeout(self, mock_popen: MagicMock) -> None:
+        """Test ngspice simulation timeout."""
+        from subprocess import TimeoutExpired
+
+        mock_process = MagicMock()
+        mock_process.communicate.side_effect = TimeoutExpired(
+            cmd=["ngspice"], timeout=30
+        )
+        mock_popen.return_value = mock_process
+
+        netlist_path = Path("test.cir")
+        result = run_ngspice_simulation(netlist_path, "op")
+
+        assert result is False
+
+    @pytest.mark.parametrize(
+        "analysis_type,expected_commands",
+        [
+            ("op", ["op\n", "print all\n", "quit\n"]),
+            ("ac", ["ac dec 10 1 1MEG\n", "print vdb(out)\n", "quit\n"]),
+            ("tran", ["tran 1u 10m\n", "print v(out)\n", "quit\n"]),
+            ("dc", ["dc V1 0 10 0.1\n", "print v(out)\n", "quit\n"]),
+            (
+                "dc_tran",
+                [
+                    "dc V1 0 5 0.5\n",
+                    "print v(out)\n",
+                    "tran 1u 5m\n",
+                    "print v(out)\n",
+                    "quit\n",
+                ],
+            ),
+        ],
+    )
+    @patch("subprocess.Popen")
+    def test_run_ngspice_simulation_analysis_types(
+        self, mock_popen: MagicMock, analysis_type: str, expected_commands: list[str]
+    ) -> None:
+        """Test different analysis types send correct commands."""
+        mock_process = MagicMock()
+        mock_process.returncode = 0
+        mock_process.communicate.return_value = ("", "")
+        mock_popen.return_value = mock_process
+
+        netlist_path = Path("test.cir")
+        run_ngspice_simulation(netlist_path, analysis_type)
+
+        # Verify the commands were sent
+        args, kwargs = mock_process.communicate.call_args
+        commands_sent = args[0]
+        expected_command_string = "".join(expected_commands)
+        assert commands_sent == expected_command_string
+
+
+class TestSetupLogging:
+    """Test logging setup functionality."""
+
+    def test_setup_logging_verbose(self, caplog: LogCaptureFixture) -> None:
+        """Test verbose logging setup."""
+        setup_logging(verbose=True)
+        logger = logging.getLogger("test_logger")
+        logger.info("Test message")
+        assert "Test message" in caplog.text
+
+    def test_setup_logging_non_verbose(self, caplog: LogCaptureFixture) -> None:
+        """Test non-verbose logging setup."""
+        setup_logging(verbose=False)
+        logger = logging.getLogger("test_logger")
+        logger.debug("Debug message")
+        logger.info("Info message")
+        assert "Debug message" not in caplog.text
+        assert "Info message" in caplog.text
+
+
+class TestNgspiceSimulation:
+    """Test ngspice simulation functions."""
+
+    @patch("subprocess.Popen")
+    def test_run_ngspice_simulation_timeout(self, mock_popen: MagicMock) -> None:
+        """Test ngspice simulation timeout handling."""
+        mock_process = MagicMock()
+        mock_process.communicate.side_effect = subprocess.TimeoutExpired("ngspice", 30)
+        mock_popen.return_value = mock_process
+
+        result = run_ngspice_simulation(Path("test.cir"), "op")
+        assert result is False
+
+    @patch("subprocess.Popen")
+    def test_run_ngspice_simulation_subprocess_error(self, mock_popen: MagicMock) -> None:
+        """Test ngspice simulation subprocess error handling."""
+        mock_popen.side_effect = OSError("Command not found")
+
+        result = run_ngspice_simulation(Path("test.cir"), "op")
+        assert result is False
+
+    @patch("subprocess.Popen")
+    @patch("builtins.print")
+    def test_run_ngspice_simulation_with_output(self, mock_print: MagicMock, mock_popen: MagicMock) -> None:
+        """Test ngspice simulation with output parsing."""
+        # Mock successful simulation with output that triggers formatting
+        mock_process = MagicMock()
+        mock_process.communicate.return_value = ("ngspice 1 -> op\nnode1 = 5.0\nnode2 = 0.0\nngspice 2 -> ", "")
+        mock_process.returncode = 0
+        mock_popen.return_value = mock_process
+
+        result = run_ngspice_simulation(Path("test.cir"), "op")
+        assert result is True
+
+        # The function may or may not print depending on output parsing
+        # Just verify it returns True for successful simulation
+
+
+class TestCreateParser:
+    """Test argument parser creation."""
+
+    def test_create_parser_basic(self) -> None:
+        """Test basic parser creation."""
+        parser = create_parser()
+        assert parser is not None
+        assert parser.description == "Random SPICE Netlist Generator (ngspice compatible)"
+
+    def test_create_parser_help_text(self) -> None:
+        """Test parser has expected help text."""
+        parser = create_parser()
+        help_text = parser.format_help()
+        assert "Random SPICE Netlist Generator" in help_text
+        assert "-t {1,2,3,4,5,6,7,8}" in help_text
+
+    @patch("main.create_parser")
+    def test_create_parser_called(self, mock_create_parser: MagicMock) -> None:
+        """Test that create_parser is called."""
+        mock_parser = MagicMock()
+        mock_create_parser.return_value = mock_parser
+        mock_parser.parse_args.return_value = MagicMock(
+            num_types=3, num_devices=5, seed=42, verbose=False,
+            output="test.cir", naming="numeric", format="single",
+            style="standard", no_comments=False, random_comments=False,
+            no_analysis=False, analysis_type="dc_tran", run_ngspice=False
+        )
+
+        # This should not raise an exception
+        try:
+            main()
+        except SystemExit:
+            pass  # Expected for mocked scenario
+
+        mock_create_parser.assert_called_once()
+
+
+class TestNgspiceAvailability:
+    """Test ngspice availability checking."""
+
+    @patch("subprocess.run")
+    def test_check_ngspice_available_success(self, mock_run: MagicMock) -> None:
+        """Test ngspice availability check when available."""
+        mock_process = MagicMock()
+        mock_process.returncode = 0
+        mock_run.return_value = mock_process
+
+        result = check_ngspice_available()
+        assert result is True
+        mock_run.assert_called_with(["ngspice", "--version"], capture_output=True, text=True, timeout=5)
+
+    @patch("subprocess.run")
+    def test_check_ngspice_available_failure(self, mock_run: MagicMock) -> None:
+        """Test ngspice availability check when not available."""
+        mock_run.side_effect = FileNotFoundError()
+
+        result = check_ngspice_available()
+        assert result is False
+
+    @patch("subprocess.run")
+    def test_check_ngspice_available_timeout(self, mock_run: MagicMock) -> None:
+        """Test ngspice availability check timeout."""
+        mock_run.side_effect = subprocess.TimeoutExpired("ngspice", 5)
+
+        result = check_ngspice_available()
+        assert result is False
+
+
+
+        @ p a t c h ( " m a i n . c r e a t e _ p a r s e r " ) 
+         @ p a t c h ( " m a i n . s e t u p _ l o g g i n g " ) 
+         @ p a t c h ( " m a i n . N e t l i s t C o n f i g " ) 
+         @ p a t c h ( " m a i n . R a n d o m N e t l i s t G e n e r a t o r " ) 
+         @ p a t c h ( " m a i n . P a t h " ) 
+         @ p a t c h ( " b u i l t i n s . o p e n " ) 
+         d e f   t e s t _ m a i n _ w i t h _ a c _ a n a l y s i s ( 
+                 s e l f ,   m o c k _ f i l e ,   m o c k _ p a t h ,   m o c k _ g e n e r a t o r _ c l a s s ,   m o c k _ c o n f i g _ c l a s s , 
+                 m o c k _ s e t u p _ l o g g i n g ,   m o c k _ c r e a t e _ p a r s e r 
+         )   - >   N o n e : 
+                 " " " T e s t   m a i n   f u n c t i o n   w i t h   A C   a n a l y s i s   t y p e . " " " 
+                 m o c k _ p a r s e r   =   M a g i c M o c k ( ) 
+                 m o c k _ a r g s   =   M a g i c M o c k ( ) 
+                 m o c k _ a r g s . n u m _ t y p e s   =   3 
+                 m o c k _ a r g s . n u m _ d e v i c e s   =   5 
+                 m o c k _ a r g s . s e e d   =   4 2 
+                 m o c k _ a r g s . v e r b o s e   =   F a l s e 
+                 m o c k _ a r g s . o u t p u t   =   " t e s t . c i r " 
+                 m o c k _ a r g s . n a m i n g   =   " n u m e r i c " 
+                 m o c k _ a r g s . f o r m a t   =   " s i n g l e " 
+                 m o c k _ a r g s . s t y l e   =   " s t a n d a r d " 
+                 m o c k _ a r g s . n o _ c o m m e n t s   =   F a l s e 
+                 m o c k _ a r g s . r a n d o m _ c o m m e n t s   =   F a l s e 
+                 m o c k _ a r g s . n o _ a n a l y s i s   =   F a l s e 
+                 m o c k _ a r g s . a n a l y s i s _ t y p e   =   " a c " 
+                 m o c k _ a r g s . r u n _ n g s p i c e   =   F a l s e 
+                 m o c k _ p a r s e r . p a r s e _ a r g s . r e t u r n _ v a l u e   =   m o c k _ a r g s 
+                 m o c k _ c r e a t e _ p a r s e r . r e t u r n _ v a l u e   =   m o c k _ p a r s e r 
+ 
+                 m o c k _ c o n f i g   =   M a g i c M o c k ( ) 
+                 m o c k _ c o n f i g _ c l a s s . r e t u r n _ v a l u e   =   m o c k _ c o n f i g 
+                 m o c k _ g e n e r a t o r   =   M a g i c M o c k ( ) 
+                 m o c k _ g e n e r a t o r . g e n e r a t e _ n e t l i s t . r e t u r n _ v a l u e   =   " *   T e s t   n e t l i s t \ n . E N D \ n " 
+                 m o c k _ g e n e r a t o r _ c l a s s . r e t u r n _ v a l u e   =   m o c k _ g e n e r a t o r 
+ 
+                 m o c k _ f i l e . r e t u r n _ v a l u e . _ _ e n t e r _ _ . r e t u r n _ v a l u e . w r i t e   =   M a g i c M o c k ( ) 
+ 
+                 #   S h o u l d   c o m p l e t e   w i t h o u t   e r r o r 
+                 m a i n ( ) 
+ 
+                 #   V e r i f y   c o n f i g   w a s   c r e a t e d   w i t h   a c   a n a l y s i s 
+                 m o c k _ c o n f i g _ c l a s s . a s s e r t _ c a l l e d _ o n c e ( ) 
+                 c a l l _ k w a r g s   =   m o c k _ c o n f i g _ c l a s s . c a l l _ a r g s [ 1 ] 
+                 a s s e r t   c a l l _ k w a r g s [ " a n a l y s i s _ t y p e " ]   = =   " a c "  
+ 
